@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi Tablero de Gasolina</title>
+<meta name="theme-color" content="#0a0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gasolina">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Oxanium:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Diseño: tablero de vehículo, oscuro, una columna, botones grandes abajo para una mano */
+:root{--bg:#0a0d12;--s1:#121722;--s2:#1a2130;--s3:#232d40;--line:#2b3548;--tx:#eef2f8;--mu:#9aa7bd;--ac:#56c8ff;--acd:#06222f;--ok:#62d99a;--wn:#ffb64d;--er:#ff7878;--fd:'Oxanium','Rajdhani',system-ui,sans-serif;--fb:'IBM Plex Sans',system-ui,-apple-system,sans-serif;color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--tx);font:400 16px/1.4 var(--fb);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.ic{width:20px;height:20px;flex:none}
+.num{font-family:var(--fd);font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:.01em}
+#app{max-width:560px;margin:0 auto;padding:0 16px calc(112px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 0 10px}
+h1{font:700 20px/1.1 var(--fd);letter-spacing:.03em;text-transform:uppercase}
+.sync{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mu);margin-top:4px}
+.btn-i{width:44px;height:44px;border-radius:12px;background:var(--s1);border:1px solid var(--line);display:grid;place-items:center}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--s1);padding:4px;border-radius:14px;border:1px solid var(--line)}
+.tab{padding:11px 4px;border-radius:10px;text-align:center;font-weight:600;color:var(--mu);min-height:44px}
+.tab[aria-selected=true]{background:var(--s3);color:var(--tx);box-shadow:inset 0 -3px 0 var(--ac)}
+main{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:16px}
+.tap{width:100%;display:block}
+.lbl{font:600 12px var(--fb);letter-spacing:.09em;text-transform:uppercase;color:var(--mu)}
+.sub{font-size:13px;color:var(--mu)}
+.row{display:flex;align-items:center;gap:10px}
+.sp{justify-content:space-between}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 9px 3px 7px;border-radius:99px;border:1px solid var(--line);background:var(--s2);color:var(--tx);white-space:nowrap}
+.chip .ic{width:14px;height:14px}
+.c-ok{border-color:#2e6b4b;color:var(--ok)}.c-wn{border-color:#7a5a24;color:var(--wn)}.c-er{border-color:#7d3a3a;color:var(--er)}.c-in{border-color:#2a5f78;color:var(--ac)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:16px;font-weight:600;padding:0 16px;text-align:center}
+.pri{background:var(--ac);color:var(--acd)}
+.sec{background:var(--s3);border:1px solid #3a4963}
+.ghost{border:1px solid var(--line);background:var(--s1)}
+.dng{border:1px solid #7d3a3a;color:var(--er)}
+.btn:disabled{opacity:.5}
+.odo{display:flex;justify-content:center;align-items:flex-end;gap:3px;margin:12px 0 6px}
+.dg{width:34px;height:54px;display:grid;place-items:center;font:600 34px var(--fd);background:linear-gradient(#05070b,#151c29 50%,#05070b);border:1px solid #303b50;border-radius:6px}
+.dg.tenth{background:#e9eef7;color:#0b1017;border-color:#e9eef7}
+.sep{font:700 28px var(--fd);color:var(--mu);width:8px;text-align:center}
+.unit{font:600 18px var(--fd);color:var(--mu);margin-left:6px;align-self:center}
+.gwrap{text-align:center}
+.gwrap svg{width:100%;max-width:340px;height:auto}
+.ind{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.ind .ico{width:40px;height:40px;border-radius:12px;background:var(--s2);display:grid;place-items:center;color:var(--ac);flex:none}
+.ind .tx{flex:1;min-width:0}
+.ind .val{font-size:24px;text-align:right}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--s2);border-radius:14px;padding:12px}
+.stat .num{font-size:24px;display:block;margin-top:2px}
+.pend{display:flex;gap:8px;align-items:flex-start;color:var(--wn);font-size:14px;font-weight:500}
+.note{background:var(--s2);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mu)}
+.warn{border:1px solid #7a5a24;background:#241b0c;border-radius:12px;padding:12px;font-size:14px}
+.warn b{color:var(--wn)}
+.bad{border-color:#7d3a3a;background:#241012}.bad b{color:var(--er)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 22%)}
+.dock>div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:3fr 2fr;gap:10px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--s1);border:1px solid var(--line);padding:4px;border-radius:14px}
+.seg button{padding:10px 6px;border-radius:10px;text-align:center;font-weight:600;color:var(--mu);min-height:44px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--s3);color:var(--tx);box-shadow:inset 0 -3px 0 var(--ac)}
+.pbar{display:flex;flex-direction:column;gap:10px}
+.pnav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pnav .btn-i{width:44px}
+.hrow{display:block;width:100%;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:14px}
+.hrow+.hrow{margin-top:10px}
+.hr-main{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:8px 0 4px}
+.hr-main .num{font-size:22px}
+.hr-grid{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mu)}
+.hr-grid b{color:var(--tx);font-weight:600}
+.hr-seg{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px;color:var(--mu)}
+.fl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pm{font-style:italic;color:var(--wn)}
+.sheet{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}
+.sheet[hidden],.ov[hidden],.viewer[hidden]{display:none}
+.sh-head{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line);background:var(--s1)}
+.sh-head h2{font:700 18px var(--fd);letter-spacing:.02em;flex:1}
+.sh-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;display:flex;flex-direction:column;gap:14px;max-width:560px;width:100%;margin:0 auto}
+.sh-foot{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--s1)}
+.sh-foot>div{max-width:560px;margin:0 auto;display:grid;gap:10px}
+.pcard{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.thumb{height:150px;border-radius:12px;background:var(--s2);border:1px dashed #3a4963;display:grid;place-items:center;overflow:hidden;color:var(--mu);font-size:14px;text-align:center;padding:8px;position:relative}
+.thumb img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.thumb .zb{position:absolute;right:8px;bottom:8px;background:#000a;border-radius:10px;padding:6px 8px;display:flex;gap:4px;align-items:center;font-size:12px}
+.pbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pbtn .btn{min-height:46px;font-size:15px}
+.pst{display:flex;align-items:center;gap:8px;font-size:14px;min-height:22px}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--s3);border-top-color:var(--ac);animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld>.row{min-height:22px}
+.in{width:100%;min-height:52px;background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:0 14px;font-size:18px}
+.in.num{font-size:22px}
+textarea.in{padding:12px 14px;min-height:72px}
+.inw{display:flex;align-items:center;gap:8px}
+.inw .suf{color:var(--mu);font-weight:600;min-width:46px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ov{position:fixed;inset:0;z-index:50;background:#000c;display:flex;align-items:flex-end;justify-content:center}
+.dlg{background:var(--s1);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));width:100%;max-width:560px;display:flex;flex-direction:column;gap:12px}
+.dlg h3{font:700 18px var(--fd)}
+.viewer{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}
+.viewer .vb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+.viewer img{display:block;width:100%;height:auto}
+.viewer img.z{width:260%;max-width:none}
+.viewer .vh{display:flex;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:#111}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;background:var(--tx);color:#0a0d12;padding:12px 16px;border-radius:14px;font-weight:600;max-width:90%;text-align:center;font-size:15px}
+#toast[hidden]{display:none}
+.ch{width:100%;height:auto;display:block}
+.ch text{fill:var(--mu);font:500 9.5px var(--fb)}
+.ch .v{fill:var(--tx);font:600 10px var(--fd)}
+.list{display:flex;flex-direction:column;gap:8px}
+.ld{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.empty{text-align:center;color:var(--mu);padding:28px 12px}
+.ex{border:1px dashed #3a4963;border-radius:14px;padding:10px 12px;font-size:14px;color:var(--mu);display:flex;gap:10px;align-items:center;justify-content:space-between}
+pre.cp{background:var(--s2);border-radius:12px;padding:10px;font-size:12px;max-height:140px;overflow:auto;white-space:pre-wrap;word-break:break-all;color:var(--mu)}
+@media (max-width:380px){.dg{width:29px;height:48px;font-size:29px}.ind .val{font-size:21px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <h1>Mi Tablero de Gasolina</h1>
+      <div class="sync" id="sync"></div>
+    </div>
+    <button class="btn-i" data-a="settings" aria-label="Ajustes"></button>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Secciones">
+    <button class="tab" role="tab" data-a="tab" data-k="dash">Tablero</button>
+    <button class="tab" role="tab" data-a="tab" data-k="hist">Historial</button>
+    <button class="tab" role="tab" data-a="tab" data-k="rep">Reportes</button>
+  </nav>
+  <main id="view"></main>
+</div>
+<div class="dock"><div>
+  <button class="btn pri" data-a="newFill" id="b-fill"></button>
+  <button class="btn sec" data-a="newOdo" id="b-odo"></button>
+</div></div>
+<div id="sheet" class="sheet" hidden></div>
+<div id="ov" class="ov" hidden></div>
+<div id="viewer" class="viewer" hidden></div>
+<div id="toast" hidden role="status"></div>
+
+<script>
+/* ============================== ÍCONOS ============================== */
+const IC={
+cam:'<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+img:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',
+check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+alert:'<path d="M12 4l9 16H3z"/><path d="M12 10v5M12 17.5v.5"/>',
+clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',
+calc:'<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M9 12h1M12 12h1M15 12h.5M9 16h1M12 16h1M15 16h.5"/>',
+edit:'<path d="M4 20l1-4L16.5 4.5l3 3L8 19z"/>',
+chev:'<path d="M9 5l7 7-7 7"/>',
+left:'<path d="M15 5l-7 7 7 7"/>',
+x:'<path d="M6 6l12 12M18 6L6 18"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+zoom:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8v6M8 11h6"/>',
+retry:'<path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4.5v4h4"/>',
+up:'<path d="M12 6l7 11H5z"/>',down:'<path d="M12 18L5 7h14z"/>',dot:'<circle cx="12" cy="12" r="5"/>',
+fuel:'<path d="M6 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M4.5 20h12M15 9h2.5a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 0 3 0V8l-3-3"/>',
+route:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>',
+cash:'<rect x="3" y="6.5" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+trash:'<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/>',
+gauge:'<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-6"/>'
+};
+const ic=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+
+/* ============================== CÁLCULO (puro) ============================== */
+const GAL_L=3.785411784, DAY=864e5;
+const r1=n=>Math.round(n*10)/10;
+function fmtNum(n,dec=0,trim=false){
+  if(n==null||typeof n!=='number'||isNaN(n))return '—';
+  const neg=n<0; const s=Math.abs(n).toFixed(dec); let [i,d]=s.split('.');
+  i=i.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  if(d&&trim)d=d.replace(/0+$/,'');
+  return (neg?'-':'')+i+(d?','+d:'');
+}
+const fmtKm=n=>n==null?'—':fmtNum(n,1)+' km';
+const fmtCOP=n=>n==null?'—':'$'+fmtNum(Math.round(n),0);
+const fmtGal=n=>n==null?'—':fmtNum(n,3,true)+' gal';
+const fmtY=n=>n==null?'—':fmtNum(n,2);
+/* kind: money | km | qty */
+function parseNum(s,kind){
+  if(s==null)return null;
+  if(typeof s==='number')return isFinite(s)?s:null;
+  const t=String(s).trim().replace(/[^\d.,\-]/g,'');
+  if(!/\d/.test(t))return null;
+  const hasD=t.includes('.'),hasC=t.includes(',');
+  let v;
+  if(hasD&&hasC){ v=t.lastIndexOf(',')>t.lastIndexOf('.')?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,''); }
+  else if(hasC){
+    const p=t.split(',');
+    if(p.length>2)v=t.replace(/,/g,'');
+    else if(kind==='money'&&/^\d{1,3},\d{3}$/.test(t))v=t.replace(',','');
+    else v=t.replace(',','.');
+  } else if(hasD){
+    const p=t.split('.');
+    if(p.length>2)v=t.replace(/\./g,'');
+    else{
+      const f=p[1];
+      if(kind==='money'||kind==='km')v=(f.length===3)?p[0]+f:t;
+      else v=t;
+    }
+  } else v=t;
+  const n=Number(v);
+  return isFinite(n)?n:null;
+}
+const sum=a=>a.reduce((x,y)=>x+(y==null?0:y),0);
+
+function analyze(list){
+  const recs=list.slice().sort((a,b)=>a.dt-b.dt||(a.created||0)-(b.created||0));
+  const idx=new Map(recs.map((r,i)=>[r.id,i]));
+  const readings=recs.filter(r=>r.km!=null);
+  const issues={};const addI=(id,m)=>(issues[id]=issues[id]||[]).push(m);
+  const delta=new Map();
+  readings.forEach((r,i)=>{
+    const p=readings[i-1];
+    if(p){delta.set(r.id,r1(r.km-p.km)); if(r.km<p.km-0.05)addI(r.id,'Kilometraje menor que la lectura anterior ('+fmtNum(p.km,1)+' km)');}
+  });
+  const fills=recs.filter(r=>r.kind==='fill');
+  const fillsKm=fills.filter(f=>f.km!=null);
+  const between=new Map();
+  fillsKm.forEach((f,i)=>{if(i>0)between.set(f.id,r1(f.km-fillsKm[i-1].km));});
+  const anchors=fills.filter(f=>f.full===true&&f.km!=null);
+  const segs=[];
+  for(let i=1;i<anchors.length;i++){
+    const A=anchors[i-1],B=anchors[i];
+    const inside=fills.filter(f=>idx.get(f.id)>idx.get(A.id)&&idx.get(f.id)<=idx.get(B.id));
+    const noGal=inside.filter(f=>f.gal==null),noPaid=inside.filter(f=>f.paid==null);
+    const km=r1(B.km-A.km);
+    const gal=noGal.length?null:sum(inside.map(f=>f.gal));
+    const cost=noPaid.length?null:sum(inside.map(f=>f.paid));
+    const okK=km>0;
+    segs.push({A,B,inside,km,gal,cost,
+      yield:(okK&&gal>0)?km/gal:null,
+      cpk:(okK&&cost!=null)?cost/km:null,
+      noGal,noPaid,badKm:!okK});
+  }
+  const segByEnd=new Map(segs.map(s=>[s.B.id,s]));
+  const okSegs=segs.filter(s=>s.yield!=null);
+  const avgYield=okSegs.length?sum(okSegs.map(s=>s.km))/sum(okSegs.map(s=>s.gal)):null;
+  const latest=readings[readings.length-1]||null,first=readings[0]||null;
+  const lastFill=fillsKm[fillsKm.length-1]||null;
+  const lastAnchor=anchors[anchors.length-1]||null;
+  const open=lastAnchor?fills.filter(f=>idx.get(f.id)>idx.get(lastAnchor.id)):fills.slice();
+  return {recs,idx,readings,fills,fillsKm,anchors,segs,segByEnd,okSegs,avgYield,issues,delta,between,latest,first,lastFill,lastAnchor,open,
+    lastSeg:segs[segs.length-1]||null,
+    lastOkSeg:okSegs[okSegs.length-1]||null,
+    sinceFill:(latest&&lastFill)?r1(latest.km-lastFill.km):null,
+    total:(latest&&first)?r1(latest.km-first.km):null};
+}
+function kmIn(an,from,to){
+  const rs=an.readings;const inR=rs.filter(r=>r.dt>=from&&r.dt<to);
+  if(!inR.length)return null;
+  let before=null;for(const r of rs){if(r.dt<from)before=r;}
+  const base=before?before.km:inR[0].km;
+  return r1(Math.max(0,inR[inR.length-1].km-base));
+}
+function pStats(an,from,to){
+  const fl=an.fills.filter(f=>f.dt>=from&&f.dt<to);
+  const both=fl.filter(f=>f.gal>0&&f.paid!=null);
+  const sg=an.segs.filter(s=>s.B.dt>=from&&s.B.dt<to);
+  const ok=sg.filter(s=>s.yield!=null),okc=sg.filter(s=>s.cost!=null&&s.km>0);
+  return {fl,n:fl.length,gal:sum(fl.map(f=>f.gal)),paid:sum(fl.map(f=>f.paid)),
+    wp:both.length?sum(both.map(f=>f.paid))/sum(both.map(f=>f.gal)):null,
+    pend:fl.filter(f=>f.gal==null||f.paid==null).length,sg,
+    avgY:ok.length?sum(ok.map(s=>s.km))/sum(ok.map(s=>s.gal)):null,
+    cpk:okc.length?sum(okc.map(s=>s.cost))/sum(okc.map(s=>s.km)):null,
+    km:kmIn(an,from,to)};
+}
+function checkInvoice(q,p,v){
+  if(q==null||p==null||v==null)return null;
+  const calc=Math.round(q*p),diff=Math.abs(calc-v),tol=Math.max(100,q,v*0.005);
+  return diff>tol?{calc,diff}:null;
+}
+function dupOf(r,recs){
+  if(r.kind!=='fill')return null;
+  const day=x=>{const d=new Date(x);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
+  const ns=s=>(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+  return recs.find(o=>o.id!==r.id&&o.kind==='fill'&&day(o.dt)===day(r.dt)
+    &&(!ns(o.station)||!ns(r.station)||ns(o.station)===ns(r.station))
+    &&((o.paid!=null&&r.paid!=null&&Math.abs(o.paid-r.paid)<1)||(o.gal!=null&&r.gal!=null&&Math.abs(o.gal-r.gal)<0.005))
+    &&(o.paid!=null||o.gal!=null)&&(r.paid!=null||r.gal!=null))||null;
+}
+/* ============================== FIN CÁLCULO ============================== */
+
+/* ============================== UTILIDADES ============================== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dfT=new Intl.DateTimeFormat('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const dfD=new Intl.DateTimeFormat('es-CO',{day:'numeric',month:'short'});
+const dfY=new Intl.DateTimeFormat('es-CO',{day:'numeric',month:'short',year:'numeric'});
+const dfM=new Intl.DateTimeFormat('es-CO',{month:'long',year:'numeric'});
+const fmtDT=t=>dfT.format(t),fmtD=t=>dfD.format(t),fmtDY=t=>dfY.format(t);
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const pad=n=>String(n).padStart(2,'0');
+const toLocalInput=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const sod=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
+const weekStart=d=>{const x=sod(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const monthStart=d=>{const x=sod(d);x.setDate(1);return x};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const addMonths=(d,n)=>{const x=new Date(d);x.setDate(1);x.setMonth(x.getMonth()+n);return x};
+const toISODate=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const uid=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200)}
+
+/* ============================== ALMACENAMIENTO ============================== */
+async function initDb(){
+  const cl=window.claude;if(!cl||!cl.use)return null;
+  const [db,user]=await Promise.all([cl.use('db'),cl.use('user')]);
+  if(!db||!user)return null;
+  const id=await user.id();if(!id)return null;
+  const base=db.doc('data/users/'+id+'/profile');
+  const recs=base.collection('records'),photos=base.collection('photos');
+  return {kind:'db',label:'Guardado en tu cuenta',
+    subscribe:(cb,err)=>recs.onSnapshot(s=>cb(s.docs.map(d=>d.data())),err),
+    save:r=>recs.doc(r.id).set(r),del:id=>recs.doc(id).delete(),
+    async getPhoto(id){const d=await photos.doc(id).get();return d.exists?d.data().u:null},
+    setPhoto:(id,u)=>photos.doc(id).set({u}),delPhoto:id=>photos.doc(id).delete()};
+}
+function initIdb(){
+  return new Promise(res=>{
+    try{
+      const q=indexedDB.open('tablero-gasolina',1);
+      q.onupgradeneeded=()=>{q.result.createObjectStore('records',{keyPath:'id'});q.result.createObjectStore('photos',{keyPath:'id'})};
+      q.onerror=()=>res(null);
+      q.onsuccess=()=>{
+        const d=q.result;
+        const os=(n,m)=>d.transaction(n,m).objectStore(n);
+        const p=r=>new Promise((ok,ko)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
+        let cb=null;const all=async()=>{const rs=await p(os('records','readonly').getAll());cb&&cb(rs)};
+        res({kind:'idb',label:'Guardado en este teléfono',
+          subscribe(c){cb=c;all();return()=>{cb=null}},
+          async save(r){await p(os('records','readwrite').put(r));all()},
+          async del(id){await p(os('records','readwrite').delete(id));all()},
+          async getPhoto(id){const r=await p(os('photos','readonly').get(id));return r?r.u:null},
+          setPhoto:(id,u)=>p(os('photos','readwrite').put({id,u})),
+          delPhoto:id=>p(os('photos','readwrite').delete(id))});
+      };
+    }catch(e){res(null)}
+  });
+}
+function initMem(){
+  const R=new Map(),P=new Map();let cb=null;const em=()=>cb&&cb([...R.values()]);
+  return {kind:'mem',label:'Sin guardado: los datos se pierden al cerrar',
+    subscribe(c){cb=c;em();return()=>{cb=null}},
+    async save(r){R.set(r.id,r);em()},async del(id){R.delete(id);em()},
+    async getPhoto(id){return P.get(id)||null},async setPhoto(id,u){P.set(id,u)},async delPhoto(id){P.delete(id)}};
+}
+
+/* ============================== ESTADO ============================== */
+const S={recs:[],store:null,loaded:false,tab:'dash',typ:'all',
+  P:{mode:'month',anchor:new Date(),from:toISODate(addDays(new Date(),-30)),to:toISODate(new Date())}};
+function demoRecords(){
+  const n=Date.now();const d=(days,h,m)=>{const x=new Date(n-days*DAY);x.setHours(h,m,0,0);return x.getTime()};
+  const base={kind:'fill',unit:'gal',fuel:'Corriente',station:'Estación de ejemplo',demo:true,src:{},note:''};
+  return [
+    {...base,id:'demo1',dt:d(6,8,15),km:33086.9,gal:null,qty:null,price:null,priceOrig:null,paid:null,full:true,created:1,note:'Llenado inicial'},
+    {...base,id:'demo2',dt:d(3,17,40),km:33114.0,gal:1,qty:1,price:16000,priceOrig:16000,paid:16000,full:false,created:2},
+    {...base,id:'demo3',dt:n-2*3600e3,km:33173.1,gal:2.5,qty:2.5,price:16000,priceOrig:16000,paid:40000,full:true,created:3}
+  ];
+}
+const viewRecs=()=>S.recs;
+const isDemo=()=>false;
+let AN=analyze([]);
+function refresh(){
+  AN=analyze(viewRecs());
+  paintHeader();render();
+}
+function paintHeader(){
+  $('#sync').innerHTML=S.store?`${ic('check')}<span>${esc(S.store.label)}</span>`:`<span class="spin"></span><span>Conectando almacenamiento…</span>`;
+  $('[data-a=settings]').innerHTML=ic('gear');
+  $('#b-fill').innerHTML=ic('fuel')+'Registrar tanqueada';
+  $('#b-odo').innerHTML=ic('cam')+'Fotografiar tablero';
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.k===S.tab));
+}
+
+/* ============================== PERIODO ============================== */
+function getRange(){
+  const P=S.P,now=new Date();
+  if(P.mode==='week'){const f=weekStart(P.anchor),e=addDays(f,7);return{from:f.getTime(),to:e.getTime(),label:fmtD(f)+' – '+fmtD(addDays(f,6))}}
+  if(P.mode==='month'){const f=monthStart(P.anchor),e=addMonths(f,1);return{from:f.getTime(),to:e.getTime(),label:cap(dfM.format(f))}}
+  if(P.mode==='range'){
+    const f=P.from?new Date(P.from+'T00:00'):addDays(now,-30),t=P.to?new Date(P.to+'T00:00'):now;
+    return{from:f.getTime(),to:addDays(t,1).getTime(),label:fmtD(f)+' – '+fmtD(t)};
+  }
+  const first=AN.recs[0];const f=first?sod(first.dt):sod(now);
+  return{from:f.getTime(),to:addDays(sod(now),1).getTime(),label:'Todo el historial'};
+}
+function mkBuckets(from,to){
+  const days=Math.ceil((to-from)/DAY),out=[];
+  if(days<=31){for(let t=new Date(from);t.getTime()<to;t=addDays(t,1)){const n=addDays(t,1);out.push({f:t.getTime(),t:Math.min(n.getTime(),to),l:days<=7?['dom','lun','mar','mié','jue','vie','sáb'][t.getDay()]:String(t.getDate())})}}
+  else if(days<=150){for(let t=new Date(from);t.getTime()<to;t=addDays(t,7)){const n=addDays(t,7);out.push({f:t.getTime(),t:Math.min(n.getTime(),to),l:fmtD(t)})}}
+  else{for(let t=monthStart(from);t.getTime()<to;t=addMonths(t,1)){const n=addMonths(t,1);out.push({f:Math.max(t.getTime(),from),t:Math.min(n.getTime(),to),l:new Intl.DateTimeFormat('es-CO',{month:'short'}).format(t)})}}
+  return out;
+}
+function periodBar(){
+  const P=S.P,R=getRange();
+  const nav=(P.mode==='week'||P.mode==='month')?`<div class="pnav"><button class="btn-i" data-a="pnav" data-d="-1" aria-label="Período anterior">${ic('left')}</button><div class="num" style="font-size:18px">${esc(R.label)}</div><button class="btn-i" data-a="pnav" data-d="1" aria-label="Período siguiente">${ic('chev')}</button></div>`
+   :P.mode==='range'?`<div class="f2"><label class="fld"><span class="sub">Desde</span><input class="in" type="date" data-f="pfrom" value="${esc(P.from)}"></label><label class="fld"><span class="sub">Hasta</span><input class="in" type="date" data-f="pto" value="${esc(P.to)}"></label></div>`
+   :`<div class="sub" style="text-align:center">${esc(R.label)}</div>`;
+  return `<div class="pbar"><div class="seg" role="group" aria-label="Período">${[['all','Todo'],['week','Semana'],['month','Mes'],['range','Rango']].map(([k,l])=>`<button data-a="pmode" data-k="${k}" aria-pressed="${P.mode===k}">${l}</button>`).join('')}</div>${nav}</div>`;
+}
+
+/* ============================== VISTAS ============================== */
+function render(){
+  const v=$('#view');const keep=window.scrollY;
+  v.innerHTML=S.tab==='dash'?viewDash():S.tab==='hist'?viewHist():viewRep();
+  window.scrollTo(0,keep);
+}
+const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+const STANDALONE=(window.navigator.standalone===true)||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+let deferredInstall=null,hideInstall=false;
+try{hideInstall=localStorage.getItem('tg-hide-install')==='1'}catch(e){}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(S.loaded)refresh()});
+const installCard=()=>{
+  if(STANDALONE||hideInstall)return '';
+  if(deferredInstall)return `<div class="ex"><span>Instala la app en tu teléfono para usarla a pantalla completa.</span><span class="row"><button class="chip c-in" data-a="doInstall">Instalar</button><button class="chip" data-a="hideInstall">Ahora no</button></span></div>`;
+  if(IOS)return `<div class="ex"><span>Para instalarla: toca el botón Compartir de Safari y elige «Añadir a pantalla de inicio».</span><button class="chip" data-a="hideInstall">Listo</button></div>`;
+  return '';
+};
+const demoBanner=()=>S.loaded&&S.recs.length===0?`<div class="ex"><span>Empiezas desde cero. Toca «Fotografiar tablero» para tu primera lectura, o «Registrar tanqueada» para cargar las dos fotos.</span></div>`:'';
+
+function odoHTML(km){
+  const s=fmtNum(km,1),ch=[...s];
+  return `<div class="odo" role="img" aria-label="Odómetro ${esc(s)} kilómetros">${ch.map((c,i)=>c==='.'||c===','?`<span class="sep">${c}</span>`:`<span class="dg${i===ch.length-1?' tenth':''}">${c}</span>`).join('')}<span class="unit">km</span></div>`;
+}
+function gaugeHTML(val,avg,prevAvg){
+  const max=val!=null&&val>72?Math.ceil(val*1.15/10)*10:80;
+  const pct=val==null?0:Math.min(1,val/max);
+  const cx=150,cy=150,R=112;
+  let ticks='';
+  for(let t=0;t<=max;t+=max/4){
+    const a=Math.PI*(1-t/max),x1=cx+Math.cos(a)*(R+10),y1=cy-Math.sin(a)*(R+10),x2=cx+Math.cos(a)*(R-14),y2=cy-Math.sin(a)*(R-14),lx=cx+Math.cos(a)*(R+24),ly=cy-Math.sin(a)*(R+24);
+    ticks+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#3a4963" stroke-width="2"/><text x="${lx.toFixed(1)}" y="${(ly+3).toFixed(1)}" text-anchor="middle" style="fill:#9aa7bd;font:600 11px 'Oxanium',sans-serif">${Math.round(t)}</text>`;
+  }
+  const arc=`M ${cx-R} ${cy} A ${R} ${R} 0 0 1 ${cx+R} ${cy}`;
+  return `<svg viewBox="0 0 300 232" role="img" aria-label="Rendimiento ${val==null?'sin dato':fmtY(val)+' kilómetros por galón'}">
+  <path d="${arc}" fill="none" stroke="#232d40" stroke-width="18" stroke-linecap="round"/>
+  <path d="${arc}" fill="none" stroke="#56c8ff" stroke-width="18" stroke-linecap="round" pathLength="100" stroke-dasharray="${(pct*100).toFixed(2)} 100"/>
+  ${ticks}
+  ${val!=null?`<g transform="rotate(${(pct*180).toFixed(1)} ${cx} ${cy})"><line x1="${cx-R+26}" y1="${cy}" x2="${cx-30}" y2="${cy}" stroke="#eef2f8" stroke-width="4" stroke-linecap="round"/></g>`:''}
+  <circle cx="${cx}" cy="${cy}" r="9" fill="#eef2f8"/><circle cx="${cx}" cy="${cy}" r="4" fill="#0a0d12"/>
+  <text x="150" y="205" text-anchor="middle" style="fill:#eef2f8;font:700 44px 'Oxanium',sans-serif">${val==null?'—':fmtY(val)}</text>
+  <text x="150" y="226" text-anchor="middle" style="fill:#9aa7bd;font:600 13px 'IBM Plex Sans',sans-serif;letter-spacing:.06em">KM / GALÓN</text></svg>`;
+}
+function yieldStatus(an){
+  const ok=an.okSegs;if(!ok.length)return `<span class="chip">${ic('clock')}Sin tramo completo</span>`;
+  if(ok.length===1)return `<span class="chip c-in">${ic('dot')}Primer tramo completo</span>`;
+  const last=ok[ok.length-1],prev=ok.slice(0,-1);
+  const pa=sum(prev.map(s=>s.km))/sum(prev.map(s=>s.gal));const d=(last.yield-pa)/pa*100;
+  if(Math.abs(d)<3)return `<span class="chip c-in">${ic('dot')}En el promedio (${fmtNum(pa,2)})</span>`;
+  return d>0?`<span class="chip c-ok">${ic('up')}${fmtNum(d,1)} % por encima del promedio previo</span>`:`<span class="chip c-wn">${ic('down')}${fmtNum(-d,1)} % por debajo del promedio previo</span>`;
+}
+function viewDash(){
+  const an=AN,now=new Date(),mf=monthStart(now).getTime(),mt=addMonths(monthStart(now),1).getTime();
+  const ps=pStats(an,mf,mt);const seg=an.lastOkSeg||an.lastSeg;
+  const l=an.latest;
+  let h=installCard()+demoBanner();
+  h+=`<button class="card tap" data-a="detail" data-k="odo"><div class="row sp"><span class="lbl">Odómetro</span><span class="sub">${l?fmtDT(l.dt):'Sin lecturas'}</span></div>${l?odoHTML(l.km):'<div class="empty">Fotografía el tablero para empezar</div>'}<div class="row sp sub"><span>Recorrido total: <b style="color:var(--tx)">${fmtKm(an.total)}</b></span><span class="row" style="gap:2px">Detalle${ic('chev')}</span></div></button>`;
+  h+=`<button class="card tap gwrap" data-a="detail" data-k="yield"><div class="row sp"><span class="lbl">Rendimiento · último tramo completo</span></div>${gaugeHTML(an.lastOkSeg?an.lastOkSeg.yield:null)}<div style="margin-top:2px">${yieldStatus(an)}</div>${an.lastOkSeg?`<div class="sub" style="margin-top:8px">${fmtD(an.lastOkSeg.A.dt)} → ${fmtD(an.lastOkSeg.B.dt)} · Promedio general ${fmtY(an.avgYield)} km/gal</div>`:`<div class="sub" style="margin-top:8px">Se necesita un llenado completo inicial y otro de cierre.</div>`}</button>`;
+  h+=`<div class="list" style="gap:10px">
+  <button class="card ind tap" data-a="detail" data-k="since"><span class="ico">${ic('route')}</span><span class="tx"><span class="lbl">Desde la última tanqueada</span><br><span class="sub">${an.lastFill?'Tanqueada del '+fmtD(an.lastFill.dt):'Aún sin tanqueadas con kilometraje'}</span></span><span class="num val">${fmtKm(an.sinceFill)}</span></button>
+  <button class="card ind tap" data-a="detail" data-k="spend"><span class="ico">${ic('cash')}</span><span class="tx"><span class="lbl">Gasto del mes</span><br><span class="sub">${ps.n} ${ps.n===1?'compra':'compras'}${ps.pend?' · '+ps.pend+' con datos pendientes':''}</span></span><span class="num val">${fmtCOP(ps.paid)}</span></button>
+  <button class="card ind tap" data-a="detail" data-k="gal"><span class="ico">${ic('fuel')}</span><span class="tx"><span class="lbl">Galones comprados en el mes</span><br><span class="sub">Gasolina comprada, no consumida</span></span><span class="num val">${fmtNum(ps.gal,3,true)}</span></button></div>`;
+  h+=`<button class="card tap" data-a="detail" data-k="lastseg"><div class="row sp"><span class="lbl">Último tramo completo</span><span class="chip c-in">Gasolina consumida</span></div>`;
+  if(seg){
+    h+=`<div class="sub" style="margin:4px 0 10px">${fmtD(seg.A.dt)} → ${fmtD(seg.B.dt)}</div><div class="grid2">
+    <div class="stat"><span class="sub">Kilómetros recorridos</span><span class="num">${fmtNum(seg.km,1)}</span></div>
+    <div class="stat"><span class="sub">Galones consumidos</span><span class="num">${seg.gal==null?'<span class="pm">Falta dato</span>':fmtNum(seg.gal,3,true)}</span></div>
+    <div class="stat"><span class="sub">Costo del tramo</span><span class="num">${seg.cost==null?'<span class="pm">Falta dato</span>':fmtCOP(seg.cost)}</span></div>
+    <div class="stat"><span class="sub">Costo por kilómetro</span><span class="num">${seg.cpk==null?'<span class="pm">Falta dato</span>':fmtCOP(seg.cpk)}</span></div></div>`;
+    if(seg.noGal.length||seg.noPaid.length)h+=`<div class="warn" style="margin-top:10px">${ic('alert')} <b>Falta información:</b> ${[seg.noGal.length?seg.noGal.length+' sin galones':'',seg.noPaid.length?seg.noPaid.length+' sin valor pagado':''].filter(Boolean).join(' y ')}. Complétalo desde el historial.</div>`;
+  } else h+=`<div class="pend" style="margin-top:10px">${ic('clock')}<span>Pendiente hasta el próximo tanque lleno</span></div>`;
+  h+=`</button>`;
+  const op=an.open;const og=sum(op.map(f=>f.gal)),op$=sum(op.map(f=>f.paid));
+  h+=`<div class="card"><div class="row sp"><span class="lbl">Tramo en curso</span><span class="chip">Gasolina comprada</span></div>
+  <div class="row sp" style="margin-top:8px"><span>${op.length} ${op.length===1?'carga':'cargas'} desde el último tanque lleno</span><b class="num">${fmtNum(og,3,true)} gal · ${fmtCOP(op$)}</b></div>
+  <div class="pend" style="margin-top:8px">${ic('clock')}<span>Consumo del tramo: Pendiente hasta el próximo tanque lleno</span></div></div>`;
+  return h;
+}
+
+function chips(r){
+  const o=[];
+  if(r.kind==='fill')o.push(`<span class="chip ${r.full===true?'c-in':r.full===false?'':'c-wn'}">${ic('fuel')}${r.full===true?'Tanque lleno':r.full===false?'Parcial':'Sin marcar'}</span>`);
+  else o.push(`<span class="chip">${ic('cam')}Lectura de tablero</span>`);
+  (AN.issues[r.id]||[]).forEach(m=>o.push(`<span class="chip c-er">${ic('alert')}Revisar: ${esc(m)}</span>`));
+  if(dupOf(r,AN.recs))o.push(`<span class="chip c-wn">${ic('alert')}Posible duplicada</span>`);
+  if(r.kind==='fill'&&(r.km==null||r.gal==null||r.paid==null))o.push(`<span class="chip c-wn">${ic('clock')}Datos pendientes</span>`);
+  if(r.src&&Object.values(r.src).includes('calc'))o.push(`<span class="chip c-in">${ic('calc')}Con campos calculados</span>`);
+  if(r.src&&Object.values(r.src).includes('review'))o.push(`<span class="chip c-wn">${ic('alert')}Lectura por confirmar</span>`);
+  if(r.demo)o.push(`<span class="chip">Ejemplo</span>`);
+  return o.join('');
+}
+const pm=(v,f)=>v==null?`<span class="pm">Pendiente</span>`:f(v);
+function histRow(r){
+  const an=AN;const d=r.kind==='fill'?an.between.get(r.id):an.delta.get(r.id);
+  let h=`<button class="hrow" data-a="open" data-id="${esc(r.id)}"><div class="row sp"><b>${fmtDT(r.dt)}</b><span class="row" style="gap:4px;color:var(--mu)">${r.hasDash||r.hasInv?ic('img'):''}${ic('chev')}</span></div>`;
+  h+=`<div class="hr-main"><span class="num">${r.km==null?'<span class="pm" style="font-size:16px">Km pendiente</span>':fmtKm(r.km)}</span><span class="sub">${d!=null?(d>=0?'+':'')+fmtNum(d,1)+' km'+(r.kind==='fill'?' entre tanqueadas':' desde la anterior'):''}</span></div>`;
+  if(r.kind==='fill'){
+    h+=`<div class="hr-grid"><span>${esc(r.station||'Estación sin nombre')}</span><span><b>${pm(r.gal,fmtGal)}</b></span><span>${pm(r.price,v=>'<b>'+fmtCOP(v)+'</b>/gal')}</span><span>Pagó <b>${pm(r.paid,fmtCOP)}</b></span></div>`;
+  } else if(r.note)h+=`<div class="hr-grid"><span>${esc(r.note)}</span></div>`;
+  h+=`<div class="fl">${chips(r)}</div>`;
+  const sg=an.segByEnd.get(r.id);
+  if(sg)h+=`<div class="hr-seg">Tramo cerrado ${fmtD(sg.A.dt)} → ${fmtD(sg.B.dt)}: <b>${fmtNum(sg.km,1)} km</b> · ${sg.gal==null?'<span class="pm">galones pendientes</span>':fmtNum(sg.gal,3,true)+' gal'} · ${sg.cost==null?'<span class="pm">costo pendiente</span>':fmtCOP(sg.cost)}${sg.yield!=null?' · <b>'+fmtY(sg.yield)+' km/gal</b>':''}</div>`;
+  return h+'</button>';
+}
+function viewHist(){
+  const R=getRange();
+  let list=AN.recs.filter(r=>r.dt>=R.from&&r.dt<R.to);
+  if(S.typ==='fill')list=list.filter(r=>r.kind==='fill');if(S.typ==='odo')list=list.filter(r=>r.kind==='odo');
+  list=list.slice().reverse();
+  return demoBanner()+periodBar()+`<div class="seg" role="group" aria-label="Tipo de registro">${[['all','Todo'],['fill','Tanqueadas'],['odo','Lecturas']].map(([k,l])=>`<button data-a="typ" data-k="${k}" aria-pressed="${S.typ===k}">${l}</button>`).join('')}</div>`
+    +(list.length?`<div>${list.map(histRow).join('')}</div>`:`<div class="empty">No hay registros en este período.</div>`);
+}
+
+/* ---------- gráficos ---------- */
+function niceMax(m){if(m<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(m))),f=m/p;return(f<=1?1:f<=2?2:f<=5?5:10)*p}
+function shortN(n,money){const a=Math.abs(n);let s;if(a>=1e6)s=fmtNum(n/1e6,1,true)+' M';else if(a>=1e3)s=fmtNum(n/1e3,a>=1e4?0:1,true)+' mil';else s=fmtNum(n,a<10?1:0,true);return (money?'$':'')+s}
+function barSVG(items,money,unit){
+  const W=340,H=176,pl=46,pr=8,pt=16,pb=26,iw=W-pl-pr,ih=H-pt-pb;
+  const vals=items.map(i=>i.v||0),mx=niceMax(Math.max(...vals,0)),n=items.length;
+  if(!vals.some(v=>v>0))return `<div class="empty" style="padding:18px">Sin datos en este período.</div>`;
+  const bw=Math.min(30,iw/n*0.64),step=Math.ceil(n/8);
+  let s=`<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de barras">`;
+  [0,.5,1].forEach(f=>{const y=pt+ih-ih*f;s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#2b3548" stroke-width="1" ${f?'stroke-dasharray="3 4"':''}/><text x="${pl-6}" y="${y+3}" text-anchor="end">${shortN(mx*f,money)}</text>`});
+  items.forEach((it,i)=>{
+    const x=pl+iw/n*(i+.5),h=(it.v||0)/mx*ih;
+    if(it.v>0){s+=`<rect x="${(x-bw/2).toFixed(1)}" y="${(pt+ih-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="#56c8ff"/>`;
+      if(n<=8)s+=`<text class="v" x="${x.toFixed(1)}" y="${(pt+ih-h-4).toFixed(1)}" text-anchor="middle">${shortN(it.v,money)}</text>`}
+    if(i%step===0)s+=`<text x="${x.toFixed(1)}" y="${H-8}" text-anchor="middle">${esc(it.l)}</text>`;
+  });
+  return s+`</svg>`;
+}
+function lineSVG(segs){
+  if(!segs.length)return `<div class="empty" style="padding:18px">Sin tramos completos con datos suficientes en este período.</div>`;
+  const W=340,H=196,pl=40,pr=14,pt=22,pb=44,iw=W-pl-pr,ih=H-pt-pb;
+  const mx=niceMax(Math.max(...segs.map(s=>s.yield))*1.1),n=segs.length;
+  const X=i=>n===1?pl+iw/2:pl+iw*(i/(n-1)),Y=v=>pt+ih-v/mx*ih;
+  let s=`<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Rendimiento por tramo">`;
+  [0,.5,1].forEach(f=>{const y=pt+ih-ih*f;s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#2b3548" ${f?'stroke-dasharray="3 4"':''}/><text x="${pl-6}" y="${y+3}" text-anchor="end">${fmtNum(mx*f,0)}</text>`});
+  if(n>1)s+=`<polyline fill="none" stroke="#56c8ff" stroke-width="2.5" points="${segs.map((g,i)=>X(i).toFixed(1)+','+Y(g.yield).toFixed(1)).join(' ')}"/>`;
+  segs.forEach((g,i)=>{
+    const last=i===n-1,x=X(i),y=Y(g.yield);
+    s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${last?6:4}" fill="${last?'#eef2f8':'#56c8ff'}" stroke="#0a0d12" stroke-width="2"/>`;
+    if(n<=8||last)s+=`<text class="v" x="${x.toFixed(1)}" y="${(y-10).toFixed(1)}" text-anchor="middle">${fmtY(g.yield)}</text>`;
+    if(n<=8||i%2===0)s+=`<text x="${x.toFixed(1)}" y="${H-24}" text-anchor="middle">${fmtD(g.A.dt)}</text><text x="${x.toFixed(1)}" y="${H-12}" text-anchor="middle">→ ${fmtD(g.B.dt)}</text>`;
+  });
+  return s+`</svg>`;
+}
+function viewRep(){
+  const R=getRange(),ps=pStats(AN,R.from,R.to),bk=mkBuckets(R.from,R.to).map(b=>{const s=pStats(AN,b.f,b.t);return{l:b.l,km:s.km,gal:s.gal,paid:s.paid}});
+  const segs=ps.sg.filter(s=>s.yield!=null).slice(-12);
+  const tile=(l,v,s)=>`<div class="stat"><span class="sub">${l}</span><span class="num">${v}</span>${s?`<span class="sub">${s}</span>`:''}</div>`;
+  let h=demoBanner()+periodBar();
+  h+=`<div class="grid2">${tile('Kilómetros recorridos',fmtKm(ps.km),'')}${tile('Gasto en gasolina',fmtCOP(ps.paid),ps.n+' compras'+(ps.pend?' · '+ps.pend+' pendientes':''))}${tile('Galones comprados',fmtNum(ps.gal,3,true),'No es lo consumido')}${tile('Precio promedio ponderado',ps.wp==null?'—':fmtCOP(ps.wp)+'/gal','Gasto ÷ galones')}${tile('Rendimiento promedio',ps.avgY==null?'—':fmtY(ps.avgY)+' km/gal',ps.sg.length+' tramos cerrados')}${tile('Costo por kilómetro',ps.cpk==null?'—':fmtCOP(ps.cpk),'Tramos completos')}</div>`;
+  const ch=(t,s,body)=>`<div class="card"><div class="lbl" style="margin-bottom:10px">${t}</div>${body}${s?`<div class="sub" style="margin-top:6px">${s}</div>`:''}</div>`;
+  h+=ch('Kilometraje recorrido (km)','',barSVG(bk.map(b=>({l:b.l,v:b.km})),false));
+  h+=ch('Gasto en gasolina (COP)','',barSVG(bk.map(b=>({l:b.l,v:b.paid})),true));
+  h+=ch('Galones comprados','',barSVG(bk.map(b=>({l:b.l,v:b.gal})),false));
+  h+=ch('Rendimiento por tramo completo (km/galón)','Cada punto es un tramo; abajo, fecha de inicio y fin.',lineSVG(segs));
+  h+=`<div class="card"><div class="lbl" style="margin-bottom:6px">Tramos del período</div>`+(ps.sg.length?`<div class="list">${ps.sg.slice().reverse().map(s=>`<button class="ld" data-a="seg" data-id="${esc(s.B.id)}" style="width:100%"><span>${fmtD(s.A.dt)} → ${fmtD(s.B.dt)}<br><span class="sub">${fmtNum(s.km,1)} km · ${s.gal==null?'galones pendientes':fmtNum(s.gal,3,true)+' gal'} · ${s.cost==null?'costo pendiente':fmtCOP(s.cost)}</span></span><b class="num">${s.yield==null?'—':fmtY(s.yield)}</b></button>`).join('')}</div>`:`<div class="empty" style="padding:14px">Ningún tramo cerró en este período.</div>`)+`</div>`;
+  return h;
+}
+
+/* ============================== DETALLES ============================== */
+function recLine(r){
+  return `<button class="ld" data-a="open" data-id="${esc(r.id)}" style="width:100%"><span>${fmtDT(r.dt)}<br><span class="sub">${r.kind==='fill'?'Tanqueada · '+(r.full===true?'tanque lleno':r.full===false?'parcial':'sin marcar'):'Lectura de tablero'}${r.station?' · '+esc(r.station):''}</span></span><span style="text-align:right"><b class="num">${r.km==null?'<span class="pm">Pendiente</span>':fmtKm(r.km)}</b>${r.kind==='fill'?`<br><span class="sub">${r.gal==null?'<span class="pm">gal pendiente</span>':fmtGal(r.gal)} · ${r.paid==null?'<span class="pm">$ pendiente</span>':fmtCOP(r.paid)}</span>`:''}</span></button>`;
+}
+function sheet(title,body,foot){
+  const s=$('#sheet');
+  s.innerHTML=`<div class="sh-head"><button class="btn-i" data-a="close" aria-label="Cerrar">${ic('x')}</button><h2>${title}</h2></div><div class="sh-body" id="sh-body">${body}</div>${foot?`<div class="sh-foot"><div>${foot}</div></div>`:''}`;
+  s.hidden=false;document.body.style.overflow='hidden';
+}
+function closeSheet(){$('#sheet').hidden=true;$('#sheet').innerHTML='';document.body.style.overflow='';F=null}
+function segDetail(s){
+  return `<div class="card"><div class="grid2"><div class="stat"><span class="sub">Kilómetros</span><span class="num">${fmtNum(s.km,1)}</span></div><div class="stat"><span class="sub">Galones consumidos</span><span class="num">${s.gal==null?'<span class="pm">Falta</span>':fmtNum(s.gal,3,true)}</span></div><div class="stat"><span class="sub">Costo</span><span class="num">${s.cost==null?'<span class="pm">Falta</span>':fmtCOP(s.cost)}</span></div><div class="stat"><span class="sub">Rendimiento</span><span class="num">${s.yield==null?'—':fmtY(s.yield)}</span></div></div></div>
+  <div class="note">Inicio: llenado completo del ${fmtDT(s.A.dt)} (${fmtKm(s.A.km)}). Cierre: llenado completo del ${fmtDT(s.B.dt)} (${fmtKm(s.B.km)}). El combustible consumido es lo cargado después del inicio hasta el cierre, incluido.</div>
+  <div class="lbl">Cargas que entran al cálculo</div><div class="list">${s.inside.map(recLine).join('')}</div>
+  ${s.noGal.length||s.noPaid.length?`<div class="warn"><b>Falta:</b> ${s.noGal.length?s.noGal.length+' carga(s) sin galones. ':''}${s.noPaid.length?s.noPaid.length+' carga(s) sin valor pagado. ':''}Toca la carga para completarla.</div>`:''}`;
+}
+function openDetail(k){
+  const an=AN,now=new Date(),mf=monthStart(now).getTime(),mt=addMonths(monthStart(now),1).getTime(),ps=pStats(an,mf,mt);
+  let t='',b='';
+  if(k==='odo'){t='Odómetro';const l=an.readings.slice(-8).reverse();b=`<div class="note">Recorrido total = última lectura − primera lectura: ${fmtKm(an.latest&&an.latest.km)} − ${fmtKm(an.first&&an.first.km)} = <b>${fmtKm(an.total)}</b>.</div><div class="lbl">Últimas lecturas</div><div class="list">${l.map(recLine).join('')||'<div class="empty">Sin lecturas.</div>'}</div>`}
+  if(k==='since'){t='Desde la última tanqueada';b=an.lastFill?`<div class="note">Lectura más reciente − kilometraje de la última tanqueada: ${fmtKm(an.latest.km)} − ${fmtKm(an.lastFill.km)} = <b>${fmtKm(an.sinceFill)}</b>. No incluye gasto ni compra.</div><div class="lbl">Última tanqueada</div><div class="list">${recLine(an.lastFill)}</div><div class="lbl">Lectura más reciente</div><div class="list">${recLine(an.latest)}</div>`:'<div class="empty">Registra una tanqueada con kilometraje.</div>'}
+  if(k==='spend'||k==='gal'){t=k==='spend'?'Gasto del mes':'Galones comprados en el mes';b=`<div class="note">Suma de las tanqueadas de ${cap(dfM.format(now))}. Valores pendientes no se cuentan como cero: quedan marcados.</div><div class="grid2"><div class="stat"><span class="sub">Gastado</span><span class="num">${fmtCOP(ps.paid)}</span></div><div class="stat"><span class="sub">Galones comprados</span><span class="num">${fmtNum(ps.gal,3,true)}</span></div></div><div class="lbl">Facturas del mes</div><div class="list">${ps.fl.slice().reverse().map(recLine).join('')||'<div class="empty">Sin compras este mes.</div>'}</div>`}
+  if(k==='yield'||k==='lastseg'){
+    const seg=k==='lastseg'?(an.lastOkSeg||an.lastSeg):an.lastOkSeg;t=k==='lastseg'?'Último tramo completo':'Rendimiento';
+    b=seg?segDetail(seg):`<div class="pend">${ic('clock')}<span>Pendiente hasta el próximo tanque lleno</span></div>`;
+    if(k==='yield'&&an.segs.length)b+=`<div class="lbl">Todos los tramos</div><div class="list">${an.segs.slice().reverse().map(s=>`<button class="ld" data-a="seg" data-id="${esc(s.B.id)}" style="width:100%"><span>${fmtD(s.A.dt)} → ${fmtD(s.B.dt)}<br><span class="sub">${fmtNum(s.km,1)} km</span></span><b class="num">${s.yield==null?'—':fmtY(s.yield)} km/gal</b></button>`).join('')}</div><div class="note">Promedio general = suma de km ÷ suma de galones de los tramos con datos: <b>${fmtY(an.avgYield)} km/gal</b>.</div>`;
+  }
+  sheet(t,b,`<button class="btn ghost" data-a="close">Cerrar</button>`);
+}
+
+/* ============================== FORMULARIO ============================== */
+let F=null;
+const FUELS=['Corriente','Extra','Diésel','Otro'];
+function newForm(kind){
+  return {kind,id:null,created:null,dt:null,edited:false,km:'',t:{km:'',q:'',p:'',v:''},src:{km:'',q:'',p:'',v:''},unit:'gal',station:'',fuel:'Corriente',full:null,note:'',
+    discount:0,otros:0,ack:false,demo:false,
+    ph:{dash:{url:null,blob:null,st:'',msg:'',changed:false},inv:{url:null,blob:null,st:'',msg:'',changed:false}}};
+}
+function fromRec(r){
+  const f=newForm(r.kind);f.id=r.id;f.created=r.created;f.dt=r.dt;f.edited=true;f.unit=r.unit||'gal';f.station=r.station||'';f.fuel=r.fuel||'Corriente';f.full=r.full==null?null:r.full;f.note=r.note||'';f.demo=!!r.demo;
+  f.t.km=r.km==null?'':fmtNum(r.km,1);f.t.q=r.qty==null?'':fmtNum(r.qty,3,true);f.t.p=r.priceOrig==null?'':fmtNum(r.priceOrig,f.unit==='L'?1:0,true);f.t.v=r.paid==null?'':fmtNum(r.paid,0);
+  const s=r.src||{};f.src.km=r.km==null?'':(s.km||'manual');f.src.q=r.qty==null?'':(s.q||'manual');f.src.p=r.priceOrig==null?'':(s.p||'manual');f.src.v=r.paid==null?'':(s.v||'manual');
+  f.otros=r.otros||0;f.discount=r.discount||0;f.ack=true;f.hasDash=!!r.hasDash;f.hasInv=!!r.hasInv;
+  return f;
+}
+function openForm(kind,rec){
+  if(rec&&rec.demo&&isDemo()){toast('Son datos de ejemplo. Toca «Guardar ejemplo» para editarlos.');return}
+  F=rec?fromRec(rec):newForm(kind);
+  const title=rec?(kind==='fill'?'Editar tanqueada':'Editar lectura'):(kind==='fill'?'Registrar tanqueada':'Fotografiar tablero');
+  sheet(title,formHTML(),`<button class="btn pri" data-a="save" id="b-save">${ic('check')}${kind==='fill'?'Guardar tanqueada':'Guardar lectura'}</button>${rec?`<button class="btn dng" data-a="del">${ic('trash')}Eliminar registro</button>`:''}`);
+  paint();
+  if(rec&&S.store){
+    ['dash','inv'].forEach(async k=>{
+      if(!F||!F['has'+(k==='dash'?'Dash':'Inv')])return;
+      const f=F;try{const u=await S.store.getPhoto(rec.id+'_'+k);if(F===f&&u){f.ph[k].url=u;paintPhoto(k)}}catch(e){}
+    });
+  }
+}
+function photoCard(k,title,hint){
+  return `<div class="pcard" id="pc-${k}"><div class="row sp"><b>${title}</b><span id="pcs-${k}"></span></div>
+  <div class="thumb" id="th-${k}"></div>
+  <div class="pst" id="pst-${k}"></div>
+  <div class="pbtn"><button class="btn sec" data-a="pick" data-k="${k}" data-cam="1">${ic('cam')}Cámara</button><button class="btn sec" data-a="pick" data-k="${k}">${ic('img')}Galería</button></div>
+  <div class="pbtn" id="pr-${k}"></div>
+  <input type="file" accept="image/*" capture="environment" hidden id="fc-${k}" data-file="${k}">
+  <input type="file" accept="image/*" hidden id="fg-${k}" data-file="${k}"><div class="sub">${hint}</div></div>`;
+}
+function fld(key,label,kind,suf,ph){
+  return `<div class="fld"><div class="row sp"><label for="i-${key}" style="font-weight:600">${label}</label><span id="ch-${key}"></span></div><div class="inw"><input class="in num" id="i-${key}" data-f="${key}" inputmode="decimal" autocomplete="off" placeholder="${ph||''}"><span class="suf" id="su-${key}">${suf}</span></div></div>`;
+}
+function formHTML(){
+  const odo=F.kind==='odo';
+  let h=photoCard('dash','Foto del tablero','Se lee el kilometraje total (odómetro). Puedes corregirlo abajo.');
+  if(!odo)h+=photoCard('inv','Foto de la factura','Se lee galones, precio por galón y valor de la gasolina.');
+  h+=`<div class="fld"><div class="row sp"><label for="i-km" style="font-weight:600">Kilometraje actual</label><span id="ch-km"></span></div><div class="inw"><input class="in num" id="i-km" data-f="km" inputmode="decimal" autocomplete="off" placeholder="Ej. 33.173,1"><span class="suf">km</span></div></div><div id="msg-km"></div>`;
+  if(!odo){
+    h+=`<div class="fld"><span style="font-weight:600">Tipo de tanqueada</span><div class="seg" role="group" aria-label="Tipo de tanqueada"><button data-a="full" data-k="1" id="full1">Tanque lleno</button><button data-a="full" data-k="0" id="full0">Tanqueada parcial</button></div></div>
+    <div class="fld"><span style="font-weight:600">Unidad de la factura</span><div class="seg" role="group" aria-label="Unidad"><button data-a="unit" data-k="gal" id="u-gal">Galones</button><button data-a="unit" data-k="L" id="u-L">Litros</button></div></div>
+    ${fld('q','<span id="lq">Cantidad de galones</span>','qty','<span id="uq">gal</span>')}
+    ${fld('p','<span id="lp">Precio por galón</span>','money','COP')}
+    ${fld('v','Valor pagado por la gasolina','money','COP')}
+    <div id="msgs"></div>
+    <label class="fld"><span style="font-weight:600">Estación</span><input class="in" data-f="station" id="i-station" list="dl-st" autocomplete="off" placeholder="Ej. Terpel Calle 84"></label>
+    <datalist id="dl-st">${[...new Set(AN.fills.map(f=>f.station).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
+    <label class="fld"><span style="font-weight:600">Combustible</span><select class="in" data-f="fuel" id="i-fuel">${FUELS.map(f=>`<option>${f}</option>`).join('')}</select></label>`;
+  }
+  h+=`<div class="fld"><span style="font-weight:600">Fecha y hora</span><div id="dtbox"></div></div>
+  <label class="fld"><span style="font-weight:600">Notas (opcional)</span><textarea class="in" data-f="note" id="i-note" rows="2"></textarea></label>`;
+  return h;
+}
+function paint(){
+  if(!F)return;
+  const odo=F.kind==='odo';
+  const set=(id,v)=>{const e=document.getElementById(id);if(e&&document.activeElement!==e&&e.value!==v)e.value=v};
+  set('i-km',F.t.km);set('i-note',F.note);
+  if(!odo){set('i-q',F.t.q);set('i-p',F.t.p);set('i-v',F.t.v);set('i-station',F.station);set('i-fuel',F.fuel);
+    $('#full1').setAttribute('aria-pressed',F.full===true);$('#full0').setAttribute('aria-pressed',F.full===false);
+    $('#u-gal').setAttribute('aria-pressed',F.unit==='gal');$('#u-L').setAttribute('aria-pressed',F.unit==='L');
+    const L=F.unit==='L';$('#lq').textContent=L?'Cantidad de litros':'Cantidad de galones';$('#lp').textContent=L?'Precio por litro':'Precio por galón';$('#uq').textContent=L?'L':'gal';
+    ['q','p','v'].forEach(k=>$('#ch-'+k).innerHTML=chipFor(k));
+  }
+  $('#ch-km').innerHTML=chipFor('km');
+  $('#dtbox').innerHTML=F.edited?`<input class="in" type="datetime-local" id="i-dt" data-f="dt" value="${toLocalInput(F.dt||Date.now())}">`:`<div class="row sp note"><span>Se guardará con la fecha y hora de este momento</span><button class="chip c-in" data-a="chdt">Cambiar</button></div>`;
+  ['dash','inv'].forEach(k=>{if(document.getElementById('pc-'+k))paintPhoto(k)});
+  paintMsgs();
+}
+function chipFor(k){
+  const s=F.src[k],has=(F.t[k]||'').trim()!=='';
+  if(!has)return `<span class="chip c-wn">${ic('clock')}Pendiente</span>`;
+  if(s==='ocr')return `<span class="chip c-in">${ic('cam')}Leído de la foto</span>`;
+  if(s==='calc')return `<span class="chip c-in">${ic('calc')}Calculado</span>`;
+  if(s==='review')return `<button class="chip c-wn" data-a="okf" data-k="${k}">${ic('alert')}Revisar · tocar para confirmar</button>`;
+  return '';
+}
+function paintPhoto(k){
+  const p=F.ph[k],th=$('#th-'+k);if(!th)return;
+  th.innerHTML=p.url?`<img src="${p.url}" alt="Foto ${k==='dash'?'del tablero':'de la factura'}"><button class="zb" data-a="zoom" data-k="${k}" aria-label="Ampliar">${ic('zoom')}Ampliar</button>`:`${(k==='dash'?F.hasDash:F.hasInv)&&!p.url?'Cargando foto…':'Aún sin foto'}`;
+  const st=$('#pst-'+k);
+  st.innerHTML=p.st==='busy'?`<span class="spin"></span><span>Leyendo la foto… <span id="el-${k}"></span></span>`
+    :p.st==='ok'?`<span class="chip c-ok">${ic('check')}Lectura lista</span><span class="sub">${esc(p.msg)}</span>`
+    :p.st==='fail'?`<span class="chip c-er">${ic('alert')}No se pudo leer</span><span class="sub">${esc(p.msg)}</span>`:'';
+  $('#pr-'+k).innerHTML=p.url&&p.st!=='busy'?`<button class="btn ghost" data-a="retry" data-k="${k}">${ic('retry')}Repetir lectura</button><button class="btn ghost" data-a="rmph" data-k="${k}">${ic('trash')}Quitar foto</button>`:'';
+}
+function recalc(){
+  const V={q:parseNum(F.t.q,'qty'),p:parseNum(F.t.p,'money'),v:parseNum(F.t.v,'money')};
+  const prov=['q','p','v'].filter(k=>V[k]!=null&&V[k]>0&&F.src[k]!=='calc');
+  ['q','p','v'].forEach(k=>{if(F.src[k]==='calc'&&prov.length!==2){F.t[k]='';F.src[k]=''}});
+  if(prov.length===2){
+    const m=['q','p','v'].find(k=>!prov.includes(k));let val=null;
+    if(m==='q')val=V.v/V.p;if(m==='p')val=V.v/V.q;if(m==='v')val=V.q*V.p;
+    if(val!=null&&isFinite(val)&&val>0){val=m==='q'?Math.round(val*1000)/1000:(m==='p'&&F.unit==='L'?Math.round(val*10)/10:Math.round(val));
+      F.t[m]=fmtNum(val,m==='q'?3:(m==='p'&&F.unit==='L'?1:0),true);F.src[m]='calc'}
+  }
+}
+function vals(){return{q:parseNum(F.t.q,'qty'),p:parseNum(F.t.p,'money'),v:parseNum(F.t.v,'money')}}
+function needConfirm(){
+  const V=vals(),mm=F.src.q!=='calc'&&F.src.p!=='calc'&&F.src.v!=='calc'?checkInvoice(V.q,V.p,V.v):null;
+  return {mm,disc:F.discount>0,need:(!!mm||F.discount>0)&&!F.ack,V};
+}
+function paintMsgs(){
+  const odo=F.kind==='odo',nodes=[];
+  const km=parseNum(F.t.km,'km'),when=F.edited&&F.dt?F.dt:Date.now();
+  const kmEl=$('#msg-km');
+  if(kmEl){
+    const others=AN.readings.filter(r=>r.id!==F.id);let prev=null,next=null;
+    others.forEach(r=>{if(r.dt<=when)prev=r;else if(!next)next=r});
+    const m=[];
+    if(km!=null&&prev&&km<prev.km-0.05)m.push(`El kilometraje es menor que la lectura anterior (${fmtKm(prev.km)} del ${fmtD(prev.dt)}). Se guardará marcado para revisión.`);
+    if(km!=null&&next&&km>next.km+0.05)m.push(`El kilometraje es mayor que una lectura posterior (${fmtKm(next.km)} del ${fmtD(next.dt)}). Se guardará marcado para revisión.`);
+    kmEl.innerHTML=m.map(x=>`<div class="warn bad">${ic('alert')} <b>Revisar:</b> ${x}</div>`).join('');
+  }
+  if(!odo){
+    const {mm,disc,need,V}=needConfirm();
+    if(need){
+      const opts=[];
+      if(V.v!=null)opts.push([`Usar ${fmtCOP(V.v)} (valor de la factura)`,V.v]);
+      if(mm)opts.push([`Usar ${fmtCOP(mm.calc)} (${fmtNum(V.q,3,true)} × ${fmtCOP(V.p)})`,mm.calc]);
+      if(disc&&V.v!=null&&V.v-F.discount>0)opts.push([`Usar ${fmtCOP(V.v-F.discount)} (con descuento)`,V.v-F.discount]);
+      nodes.push(`<div class="warn"><b>Confirma el valor pagado.</b> ${mm?`La factura dice ${fmtNum(V.q,3,true)} × ${fmtCOP(V.p)} = ${fmtCOP(mm.calc)}, pero el valor es ${fmtCOP(V.v)} (diferencia ${fmtCOP(mm.diff)}).`:''} ${disc?`La factura trae un descuento de ${fmtCOP(F.discount)}.`:''}<div class="list" style="margin-top:10px">${opts.map((o,i)=>`<button class="btn sec" data-a="pickpaid" data-v="${o[1]}">${esc(o[0])}</button>`).join('')}</div></div>`);
+    } else if(F.ack&&(mm||disc)&&V.v!=null)nodes.push(`<div class="note">${ic('check')} Valor pagado confirmado: <b>${fmtCOP(V.v)}</b>.</div>`);
+    if(F.otros>0)nodes.push(`<div class="note">La factura incluye otros productos por ${fmtCOP(F.otros)}. Solo se usa el importe de la gasolina.</div>`);
+    if(F.unit==='L'&&V.q!=null)nodes.push(`<div class="note">${fmtNum(V.q,2,true)} L = <b>${fmtNum(V.q/GAL_L,3,true)} galones US</b>${V.p!=null?` · ${fmtCOP(V.p*GAL_L)} por galón`:''}. Se conserva la unidad original.</div>`);
+    const draft=buildRecord(true);const dup=draft&&dupOf(draft,AN.recs);
+    if(dup)nodes.push(`<div class="warn"><b>Posible factura duplicada:</b> ya hay una tanqueada del ${fmtDT(dup.dt)}${dup.station?' en '+esc(dup.station):''} con valores iguales. Revísala antes de guardar.</div>`);
+    $('#msgs').innerHTML=nodes.join('');
+  }
+}
+function buildRecord(draft){
+  const V=vals(),km=parseNum(F.t.km,'km');const L=F.unit==='L';
+  const odo=F.kind==='odo';
+  const r={id:F.id||'tmp',kind:F.kind,dt:F.edited&&F.dt?F.dt:Date.now(),km:km!=null&&km>0?km:null,note:F.note.trim(),demo:F.demo,created:F.created||Date.now(),
+    hasDash:!!F.ph.dash.url,hasInv:!!F.ph.inv.url,src:{km:F.src.km}};
+  if(!odo){
+    r.unit=F.unit;r.qty=V.q;r.priceOrig=V.p;r.gal=V.q==null?null:(L?V.q/GAL_L:V.q);r.price=V.p==null?null:(L?V.p*GAL_L:V.p);r.paid=V.v;
+    r.full=F.full;r.station=F.station.trim();r.fuel=F.fuel;r.otros=F.otros||0;r.discount=F.discount||0;
+    r.src.q=F.src.q;r.src.p=F.src.p;r.src.v=F.src.v;
+  }
+  return r;
+}
+
+/* ---------- fotos y lectura ---------- */
+function loadImg(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{ok({im,u})};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('img'))};im.src=u})}
+async function prepImage(file){
+  const {im,u}=await loadImg(file);
+  const draw=max=>{const sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*sc));c.height=Math.max(1,Math.round(im.naturalHeight*sc));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c};
+  const blob=await new Promise(r=>draw(1600).toBlob(r,'image/jpeg',0.85));
+  let max=1000,q=0.62,url;
+  do{url=draw(max).toDataURL('image/jpeg',q);max*=0.85;q=Math.max(0.4,q-0.04)}while(url.length>225000&&max>360);
+  URL.revokeObjectURL(u);
+  return {blob,url};
+}
+function dataUrlToBlob(u){const [h,b]=u.split(','),m=/data:(.*?);/.exec(h)[1],bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:m})}
+function parseJson(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw {code:'parse'};try{return JSON.parse(t.slice(a,b+1))}catch(e){throw {code:'parse'}}}
+/* ===== LECTURA LOCAL DE FOTOS (OCR en el teléfono) ===== */
+const FUELRE=/corriente|extra|di[eé]sel|acpm|gasolina|combustible/i;
+function parseDashText(text){
+  const re=/(\d{1,3}(?:[.,]\d{3})+|\d{4,7})(?:[.,](\d))?/g;let m,best=null;
+  while((m=re.exec(text))){
+    const raw=m[1],dec=m[2];
+    const intp=Number(raw.replace(/[.,]/g,''));if(!isFinite(intp))continue;
+    const val=intp+(dec?Number(dec)/10:0);
+    if(val<100||val>2e6)continue;
+    const end=m.index+m[0].length,after=text.slice(end,end+10),before=text.slice(Math.max(0,m.index-14),m.index);
+    if(/^\s*km\s*\/\s*h/i.test(after)||/^\s*(mph|°|%|l\b|gal)/i.test(after))continue;
+    let s=0;
+    if(dec)s+=3;
+    if(/^\s*km/i.test(after))s+=4;
+    if(/odo|total|tot\b/i.test(before))s+=3;
+    if(/trip|parcial|\bA\b|\bB\b|rango|range|autonom/i.test(before))s-=4;
+    const nd=String(intp).length;if(nd===5||nd===6)s+=2;
+    if(!best||s>best._s)best={odometro_km:val,_s:s,texto_visto:m[0]};
+  }
+  if(!best)return null;
+  best.confianza=best._s>=7?'media':'baja';
+  return best;
+}
+function validDate(y,mo,d){return mo>=1&&mo<=12&&d>=1&&d<=31&&y>=2000&&y<=2100}
+function parseInvoiceText(text){
+  const lines=text.split(/\n/).map(s=>s.trim()).filter(Boolean),full=lines.join('\n');
+  const out={estacion:null,fecha:null,hora:null,combustible:null,unidad:'galon',cantidad:null,precio_unitario:null,valor_combustible:null,descuento:0,otros_items:[],total_factura:null,confianza:'baja',campos_dudosos:['cantidad','precio','valor'],nota:''};
+  let m=full.match(/\b(20\d{2})[-\/.](\d{1,2})[-\/.](\d{1,2})\b/);
+  if(m&&validDate(+m[1],+m[2],+m[3]))out.fecha=m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);
+  else{m=full.match(/\b(\d{1,2})[-\/.](\d{1,2})[-\/.](20\d{2})\b/);if(m&&validDate(+m[3],+m[2],+m[1]))out.fecha=m[3]+'-'+pad(+m[2])+'-'+pad(+m[1])}
+  m=full.match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\b/);if(m)out.hora=pad(+m[1])+':'+m[2];
+  const br=full.match(/terpel|primax|biomax|texaco|esso|mobil|petrobras|zeus|br[ií]o|chevron|gazel|puma|eds\s+\w+|estaci[oó]n\s+de\s+servicio\s+[\w ]+/i);
+  if(br)out.estacion=br[0].replace(/\s+/g,' ').trim().slice(0,50);
+  const fm=full.match(/corriente|extra|di[eé]sel|acpm/i);
+  if(fm){const f=fm[0].toLowerCase();out.combustible=f==='extra'?'Extra':f==='corriente'?'Corriente':'Diésel'}
+  let idx=lines.findIndex(l=>FUELRE.test(l)&&/\d/.test(l));
+  if(idx<0)idx=lines.findIndex(l=>FUELRE.test(l));
+  const zone=idx>=0?lines.slice(idx,idx+3).join(' '):full;
+  out.unidad=(/\bgal|gls\b|\bgl\b|gal[oó]n/i.test(zone)||!/litro|\blts?\b|\bl\b/i.test(zone))?'galon':'litro';
+  const toks=(zone.match(/\d[\d.,]*\d|\d/g)||[]);
+  const qs=[],ms=[];
+  toks.forEach(t=>{
+    const dm=t.match(/^(\d{1,3})[.,](\d{1,3})$/);
+    if(dm&&Number(dm[1])<300&&!(dm[2].length===3&&Number(dm[1])>=1&&/^\d{1,3}[.,]000$/.test(t)&&Number(dm[1])>=10)){qs.push(Number(dm[1]+'.'+dm[2]))}
+    const mv=parseNum(t,'money');if(mv!=null&&mv>=1000&&mv<=900000)ms.push(mv);
+  });
+  const pr=out.unidad==='litro'?[1000,20000]:[5000,60000];
+  let found=null;
+  for(const q of qs)for(const p of ms){if(p<pr[0]||p>pr[1])continue;for(const v of ms){if(v<p)continue;if(!checkInvoice(q,p,v)){found={q,p,v};break}}if(found)break}
+  if(found){out.cantidad=found.q;out.precio_unitario=found.p;out.valor_combustible=found.v;out.confianza='media';out.campos_dudosos=[]}
+  else{
+    out.cantidad=qs[0]??null;
+    const pc=ms.filter(v=>v>=pr[0]&&v<=pr[1]);out.precio_unitario=pc.length?pc[0]:null;
+    const big=ms.filter(v=>v>(out.precio_unitario||0)*0.9);out.valor_combustible=big.length?Math.max(...big):null;
+    out.nota='Lectura incompleta: revisa los tres valores.';
+  }
+  const tm=full.match(/total[^\d\n]{0,12}\$?\s*(\d[\d.,]*)/i);
+  if(tm){const tv=parseNum(tm[1],'money');if(tv){out.total_factura=tv;
+    if(out.valor_combustible&&tv-out.valor_combustible>500){out.otros_items=[{descripcion:'Otros (total − gasolina)',valor:tv-out.valor_combustible}];out.nota=(out.nota+' El total es mayor que la gasolina: se usa solo la gasolina.').trim()}}}
+  return out;
+}
+const OCRW={};let OCRMSG='';
+function getWorker(lang){
+  if(!window.Tesseract)return Promise.reject({code:'noengine'});
+  if(!OCRW[lang]){
+    OCRW[lang]=Tesseract.createWorker(lang,1,{logger:m=>{if(!m||!m.status)return;
+      const n={'loading tesseract core':'Preparando el lector','initializing tesseract':'Preparando el lector','loading language traineddata':'Descargando idioma (solo la primera vez)','initializing api':'Preparando el lector','recognizing text':'Leyendo'}[m.status]||'Procesando';
+      OCRMSG=n+(m.status==='recognizing text'&&m.progress!=null?' '+Math.round(m.progress*100)+' %':'')}}).catch(e=>{delete OCRW[lang];throw {code:'noengine',e}});
+  }
+  return OCRW[lang];
+}
+async function ocrText(canvas,lang,psm){
+  const w=await Promise.race([getWorker(lang),new Promise((_,ko)=>setTimeout(()=>ko({code:'timeout'}),120000))]);
+  await w.setParameters({tessedit_pageseg_mode:psm});
+  const r=await w.recognize(canvas);return r.data.text||'';
+}
+async function prepCanvas(blob,invert){
+  const {im,u}=await loadImg(blob);
+  const sc=Math.min(2,1800/Math.max(im.naturalWidth,im.naturalHeight));
+  const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
+  const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  const d=x.getImageData(0,0,c.width,c.height),a=d.data,g=new Uint8Array(a.length/4);let lo=255,hi=0;
+  for(let i=0,j=0;i<a.length;i+=4,j++){const v=(a[i]*.299+a[i+1]*.587+a[i+2]*.114)|0;g[j]=v;if(v<lo)lo=v;if(v>hi)hi=v}
+  const rg=Math.max(1,hi-lo);
+  for(let i=0,j=0;i<a.length;i+=4,j++){let v=(g[j]-lo)*255/rg;if(invert)v=255-v;a[i]=a[i+1]=a[i+2]=v}
+  x.putImageData(d,0,0);return c;
+}
+async function localRead(k,blob){
+  if(k==='dash'){
+    let best=null;
+    for(const inv of [false,true]){
+      const r=parseDashText(await ocrText(await prepCanvas(blob,inv),'eng','11'));
+      if(r&&(!best||r._s>best._s))best=r;
+    }
+    return best||{odometro_km:null,confianza:'baja',nota:'No se vio el kilometraje'};
+  }
+  return parseInvoiceText(await ocrText(await prepCanvas(blob,false),'spa','6'));
+}
+function errMsg(e){
+  const c=e&&e.code;
+  if(c==='noengine')return 'No se pudo cargar el lector de fotos. Conéctate a internet (la primera vez lo descarga) o ingresa los datos a mano.';
+  if(c==='timeout')return 'Tardó demasiado. Repite la lectura o ingresa los datos a mano.';
+  return 'No se pudo leer la foto. Repite la lectura o ingresa los datos a mano.';
+}
+/* ===== FIN LECTURA LOCAL ===== */
+async function readPhoto(k){
+  const p=F.ph[k],f=F;if(!p.url)return;
+  p.st='busy';p.msg='';paintPhoto(k);
+  const t0=Date.now(),iv=setInterval(()=>{const e=document.getElementById('el-'+k);if(e)e.textContent=(OCRMSG?OCRMSG+' · ':'')+Math.round((Date.now()-t0)/1000)+' s'},700);
+  try{
+    const blob=p.blob||dataUrlToBlob(p.url);
+    const j=await localRead(k,blob);
+    if(F!==f)return;
+    if(k==='dash')applyDash(j);else applyInv(j);
+  }catch(e){if(F!==f)return;p.st='fail';p.msg=errMsg(e)}
+  finally{clearInterval(iv)}
+  if(F===f){paint()}
+}
+function applyDash(j){
+  const p=F.ph.dash,km=typeof j.odometro_km==='number'?j.odometro_km:parseNum(j.odometro_km,'km');
+  if(km==null||km<=0||km>3e6){p.st='fail';p.msg='No pude leer el kilometraje'+(j.nota?': '+j.nota:'')+'. Repite la foto o escríbelo.';return}
+  if(F.src.km!=='manual'||!F.t.km){F.t.km=fmtNum(km,1);F.src.km=(j.confianza==='baja')?'review':'ocr'}
+  p.st='ok';p.msg=(j.confianza==='baja'?'Lectura dudosa, confírmala. ':'')+(j.texto_visto?'Vi «'+String(j.texto_visto).slice(0,30)+'».':'')
+}
+function applyInv(j){
+  const p=F.ph.inv,dud=Array.isArray(j.campos_dudosos)?j.campos_dudosos:[],low=j.confianza==='baja';
+  const num=x=>{const n=typeof x==='number'?x:parseNum(x,'money');return n!=null&&n>0?n:null};
+  F.unit=j.unidad==='litro'?'L':'gal';
+  const q=num(j.cantidad),pr=num(j.precio_unitario),v=num(j.valor_combustible);
+  const put=(key,val,dec,doubt)=>{if(val==null)return;if(F.src[key]==='manual'&&F.t[key])return;F.t[key]=fmtNum(val,dec,true);F.src[key]=(low||doubt)?'review':'ocr'};
+  put('q',q,3,dud.includes('cantidad'));put('p',pr,F.unit==='L'?1:0,dud.includes('precio'));put('v',v,0,dud.includes('valor'));
+  F.discount=Number(j.descuento)>0?Number(j.descuento):0;
+  F.otros=Array.isArray(j.otros_items)?sum(j.otros_items.map(o=>num(o&&o.valor))):0;
+  F.ack=false;
+  if(j.fecha&&/^\d{4}-\d{2}-\d{2}$/.test(j.fecha)){const d=new Date(j.fecha+'T'+(/^\d{1,2}:\d{2}$/.test(j.hora||'')?j.hora.padStart(5,'0'):'12:00'));if(!isNaN(d)&&d.getTime()<=Date.now()+DAY){F.dt=d.getTime();F.edited=true}}
+  if(j.estacion&&!F.station.trim())F.station=String(j.estacion).slice(0,60);
+  if(j.combustible&&FUELS.includes(j.combustible))F.fuel=j.combustible;
+  recalc();
+  const got=[q,pr,v].filter(x=>x!=null).length;
+  if(got===0){p.st='fail';p.msg='No encontré la línea de gasolina'+(j.nota?': '+j.nota:'')+'. Repite la foto o ingresa los datos.';return}
+  p.st='ok';p.msg=(low?'Lectura dudosa, revisa los campos marcados. ':'')+(got<3?'Faltó algún valor: se calcula o queda pendiente.':'')
+}
+async function onFile(k,file){
+  if(!file||!F)return;const f=F,p=F.ph[k];
+  p.st='busy';p.msg='';p.url=null;paintPhoto(k);
+  try{const r=await prepImage(file);if(F!==f)return;p.blob=r.blob;p.url=r.url;p.changed=true}
+  catch(e){if(F!==f)return;p.st='fail';p.msg='No se pudo abrir la imagen. Prueba con otra foto.';paintPhoto(k);return}
+  paintPhoto(k);await readPhoto(k);
+}
+
+/* ---------- guardar ---------- */
+async function saveForm(force){
+  if(!F)return;
+  if(!S.store){toast('Conectando almacenamiento… intenta en unos segundos');return}
+  const odo=F.kind==='odo',f=F;
+  if(!odo&&F.full==null){toast('Marca si fue tanque lleno o parcial');$('#full1').scrollIntoView({block:'center'});return}
+  const r=buildRecord();
+  if(r.km==null&&!f.t.km.trim()&&(odo||(r.qty==null&&r.paid==null&&r.priceOrig==null))&&!r.hasDash&&!r.hasInv){toast('Agrega al menos un dato o una foto');return}
+  if(odo&&r.km==null&&!r.hasDash){toast('Escribe el kilometraje o toma la foto del tablero');return}
+  if(!odo){const nc=needConfirm();if(nc.need){toast('Confirma el valor pagado de la factura');const m=$('#msgs');m&&m.scrollIntoView({block:'center'});return}}
+  if(!odo&&!force){const dup=dupOf(r,AN.recs);if(dup){
+    const ok=await ask('Posible factura duplicada',`Ya existe una tanqueada del ${fmtDT(dup.dt)}${dup.station?' en '+esc(dup.station):''} con los mismos valores. ¿Guardar de todos modos?`,'Guardar de todos modos','Revisar');
+    if(!ok||F!==f)return}}
+  if(!F.id)r.id=uid();else r.id=F.id;
+  r.created=F.created||Date.now();
+  const btn=$('#b-save');btn.disabled=true;
+  try{
+    for(const k of ['dash','inv']){const p=F.ph[k];
+      if(p.changed){if(p.url)await S.store.setPhoto(r.id+'_'+k,p.url);else await S.store.delPhoto(r.id+'_'+k)}}
+    await S.store.save(JSON.parse(JSON.stringify(r)));
+    if(F===f){const wasEdit=!!f.id;closeSheet();toast(wasEdit?'Cambios guardados. Recorridos y tramos recalculados.':(odo?'Lectura guardada':'Tanqueada guardada'));
+      if(!wasEdit)S.tab=S.tab}
+  }catch(e){btn.disabled=false;toast('No se pudo guardar. Intenta de nuevo.')}
+}
+function ask(title,text,okL,noL){
+  return new Promise(res=>{
+    const o=$('#ov');o.innerHTML=`<div class="dlg" role="alertdialog" aria-label="${esc(title)}"><h3>${esc(title)}</h3><p>${text}</p><button class="btn pri" id="ov-ok">${esc(okL)}</button><button class="btn ghost" id="ov-no">${esc(noL||'Cancelar')}</button></div>`;
+    o.hidden=false;
+    const done=v=>{o.hidden=true;o.innerHTML='';res(v)};
+    $('#ov-ok').onclick=()=>done(true);$('#ov-no').onclick=()=>done(false);
+  });
+}
+
+/* ============================== AJUSTES ============================== */
+function openSettings(){
+  const demoN=S.recs.filter(r=>r.demo).length;
+  sheet('Ajustes',`<div class="note">${S.store?esc(S.store.label):'Conectando…'}. Tus registros y fotos viven solo en este teléfono: nadie más los ve. Si cambias de teléfono o borras los datos del navegador se pierden, así que copia una copia de seguridad de vez en cuando.</div>
+  <button class="btn sec" data-a="seedReal">Cargar caso de prueba (guardado)</button>
+  ${demoN?`<button class="btn ghost" data-a="clearDemo">Borrar los ${demoN} registros de prueba</button>`:''}
+  <div class="lbl">Copia de seguridad</div>
+  <button class="btn ghost" data-a="export">Copiar copia de seguridad (sin fotos)</button>
+  <textarea class="in" id="imp" rows="3" placeholder="Pega aquí una copia para importarla"></textarea>
+  <button class="btn ghost" data-a="import">Importar copia</button>
+  <button class="btn dng" data-a="wipe">${ic('trash')}Borrar todos los datos</button>`,`<button class="btn ghost" data-a="close">Cerrar</button>`);
+}
+async function seedReal(){
+  if(!S.store){toast('Conectando almacenamiento…');return}
+  for(const r of demoRecords())await S.store.save(r);
+  closeSheet();toast('Caso de prueba guardado');
+}
+
+/* ============================== EVENTOS ============================== */
+const A={
+  tab(t){S.tab=t.dataset.k;paintHeader();render();window.scrollTo(0,0)},
+  newFill(){openForm('fill')},newOdo(){openForm('odo')},
+  close(){closeSheet()},
+  settings(){openSettings()},
+  detail(t){openDetail(t.dataset.k)},
+  seg(t){const s=AN.segByEnd.get(t.dataset.id);if(s)sheet('Tramo completo',segDetail(s),`<button class="btn ghost" data-a="close">Cerrar</button>`)},
+  open(t){const r=AN.recs.find(x=>x.id===t.dataset.id);if(r){const hasS=!$('#sheet').hidden;if(hasS){F=null}openForm(r.kind,r)}},
+  pmode(t){S.P.mode=t.dataset.k;render()},
+  pnav(t){const d=+t.dataset.d;S.P.anchor=S.P.mode==='week'?addDays(S.P.anchor,7*d):addMonths(S.P.anchor,d);render()},
+  typ(t){S.typ=t.dataset.k;render()},
+  seedDemo(){seedReal()},seedReal(){seedReal()},
+  hideInstall(){hideInstall=true;try{localStorage.setItem('tg-hide-install','1')}catch(e){}render()},
+  async doInstall(){if(!deferredInstall)return;deferredInstall.prompt();try{await deferredInstall.userChoice}catch(e){}deferredInstall=null;render()},
+  async clearDemo(){for(const r of S.recs.filter(x=>x.demo)){await S.store.del(r.id);await S.store.delPhoto(r.id+'_dash');await S.store.delPhoto(r.id+'_inv')}closeSheet();toast('Registros de prueba borrados')},
+  async wipe(){if(!await ask('Borrar todos los datos','Se eliminan todas las lecturas, tanqueadas y fotos. No se puede deshacer.','Sí, borrar todo','Cancelar'))return;
+    for(const r of S.recs){await S.store.del(r.id);await S.store.delPhoto(r.id+'_dash');await S.store.delPhoto(r.id+'_inv')}closeSheet();toast('Datos borrados')},
+  async export(){
+    const txt=JSON.stringify(S.recs.map(r=>r),null,1);
+    try{await navigator.clipboard.writeText(txt);toast('Copia en el portapapeles')}
+    catch(e){const b=$('#sh-body');if(b&&!$('#cp'))b.insertAdjacentHTML('beforeend',`<pre class="cp" id="cp">${esc(txt)}</pre>`);toast('Copia mostrada abajo: selecciónala y cópiala')}
+  },
+  async import(){
+    try{const arr=JSON.parse($('#imp').value);if(!Array.isArray(arr))throw 0;let n=0;
+      for(const r of arr){if(r&&r.id&&r.dt&&(r.kind==='fill'||r.kind==='odo')){await S.store.save(r);n++}}
+      toast(n+' registros importados')}catch(e){toast('No se pudo leer esa copia')}
+  },
+  pick(t){document.getElementById((t.dataset.cam?'fc-':'fg-')+t.dataset.k).click()},
+  retry(t){readPhoto(t.dataset.k)},
+  rmph(t){const p=F.ph[t.dataset.k];p.url=null;p.blob=null;p.st='';p.msg='';p.changed=true;if(t.dataset.k==='dash')F.hasDash=false;else F.hasInv=false;paintPhoto(t.dataset.k);paintMsgs()},
+  zoom(t){const p=F.ph[t.dataset.k];if(!p.url)return;
+    const v=$('#viewer');v.innerHTML=`<div class="vh"><button class="btn ghost" style="flex:1;min-height:46px" data-a="vz">${ic('zoom')}Acercar / alejar</button><button class="btn pri" style="min-height:46px" data-a="vc">Cerrar</button></div><div class="vb"><img id="vimg" src="${p.url}" alt="Foto ampliada"></div>`;v.hidden=false},
+  vz(){$('#vimg').classList.toggle('z')},vc(){$('#viewer').hidden=true;$('#viewer').innerHTML=''},
+  full(t){F.full=t.dataset.k==='1';paint()},
+  unit(t){F.unit=t.dataset.k;recalc();paint()},
+  chdt(){F.edited=true;F.dt=F.dt||Date.now();paint()},
+  okf(t){F.src[t.dataset.k]='manual';paint()},
+  pickpaid(t){F.t.v=fmtNum(Number(t.dataset.v),0);F.src.v='manual';recalc();F.ack=true;paint()},
+  save(){saveForm(false)},
+  async del(){if(!F||!F.id)return;const id=F.id;
+    if(!await ask('Eliminar registro','Se borra el registro y sus fotos. Los recorridos y tramos se recalculan.','Eliminar','Cancelar'))return;
+    await S.store.del(id);await S.store.delPhoto(id+'_dash');await S.store.delPhoto(id+'_inv');closeSheet();toast('Registro eliminado y tramos recalculados')}
+};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const f=A[t.dataset.a];if(f){e.preventDefault();f(t,e)}});
+document.addEventListener('input',e=>{
+  const t=e.target,k=t.dataset&&t.dataset.f;if(!k)return;
+  if(k==='pfrom'||k==='pto'){S.P[k==='pfrom'?'from':'to']=t.value;render();return}
+  if(!F)return;
+  if(k in F.t){F.t[k]=t.value;F.src[k]=t.value.trim()?'manual':'';if(k!=='km')F.ack=false;if(k!=='km')recalc();
+    paint()}
+  else if(k==='station'){F.station=t.value;paintMsgs()}
+  else if(k==='note')F.note=t.value;
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.file){const f=t.files&&t.files[0];t.value='';onFile(t.dataset.file,f);return}
+  if(!F||!t.dataset)return;
+  if(t.dataset.f==='fuel')F.fuel=t.value;
+  if(t.dataset.f==='dt'&&t.value){const d=new Date(t.value);if(!isNaN(d)){F.dt=d.getTime();F.edited=true;paintMsgs()}}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#viewer').hidden)A.vc();else if(!$('#sheet').hidden&&$('#ov').hidden)closeSheet()}});
+
+/* ============================== ARRANQUE ============================== */
+(async function(){
+  paintHeader();refresh();
+  let st=null;
+  st=await initIdb();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  if(!st)st=initMem();
+  S.store=st;
+  st.subscribe(recs=>{S.recs=recs;S.loaded=true;refresh()},()=>{toast('No se pudo leer el almacenamiento')});
+  paintHeader();
+  try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+})();
+</script>
+</body>
+</html>
