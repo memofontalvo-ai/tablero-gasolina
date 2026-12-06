@@ -616,7 +616,7 @@ function segDetail(s){
 function openDetail(k){
   const an=AN,now=new Date(),mf=monthStart(now).getTime(),mt=addMonths(monthStart(now),1).getTime(),ps=pStats(an,mf,mt);
   let t='',b='';
-  if(k==='odo'){t='Odómetro';const l=an.readings.slice(-8).reverse();b=`<div class="note">Recorrido total = última lectura − primera lectura: ${fmtKm(an.latest&&an.latest.km)} − ${fmtKm(an.first&&an.first.km)} = <b>${fmtKm(an.total)}</b>.</div><div class="lbl">Últimas lecturas</div><div class="list">${l.map(recLine).join('')||'<div class="empty">Sin lecturas.</div>'}</div>`}
+  if(k==='odo'){t='Odómetro';const l=an.readings.slice(-8).reverse();b=`<div class="note">Recorrido total = última lectura − primera lectura: ${fmtKm(an.latest&&an.latest.km)} − ${fmtKm(an.first&&an.first.km)} = <b>${fmtKm(an.total)}</b>.</div><div class="lbl">Últimas lecturas · toca una para editarla o eliminarla</div><div class="list">${l.map(recLine).join('')||'<div class="empty">Sin lecturas.</div>'}</div>`}
   if(k==='since'){t='Desde la última tanqueada';b=an.lastFill?`<div class="note">Lectura más reciente − kilometraje de la última tanqueada: ${fmtKm(an.latest.km)} − ${fmtKm(an.lastFill.km)} = <b>${fmtKm(an.sinceFill)}</b>. No incluye gasto ni compra.</div><div class="lbl">Última tanqueada</div><div class="list">${recLine(an.lastFill)}</div><div class="lbl">Lectura más reciente</div><div class="list">${recLine(an.latest)}</div>`:'<div class="empty">Registra una tanqueada con kilometraje.</div>'}
   if(k==='spend'||k==='gal'){t=k==='spend'?'Gasto del mes':'Galones comprados en el mes';b=`<div class="note">Suma de las tanqueadas de ${cap(dfM.format(now))}. Valores pendientes no se cuentan como cero: quedan marcados.</div><div class="grid2"><div class="stat"><span class="sub">Gastado</span><span class="num">${fmtCOP(ps.paid)}</span></div><div class="stat"><span class="sub">Galones comprados</span><span class="num">${fmtNum(ps.gal,3,true)}</span></div></div><div class="lbl">Facturas del mes</div><div class="list">${ps.fl.slice().reverse().map(recLine).join('')||'<div class="empty">Sin compras este mes.</div>'}</div>`}
   if(k==='yield'||k==='lastseg'){
@@ -630,8 +630,8 @@ function openDetail(k){
 /* ============================== FORMULARIO ============================== */
 let F=null;
 const FUELS=['Corriente','Extra','Diésel','Otro'];
-const APP_VERSION='2.1';
-const CHANGELOG=[['2.1','Teclado numérico grande para kilometraje, galones, precio y valor.'],['2.0','Registro manual: dos de tres datos calculan el tercero, consecutivo por tanqueada, fotos opcionales como soporte.'],['1.0','Primera versión instalable.']];
+const APP_VERSION='2.2';
+const CHANGELOG=[['2.2','Aviso en los detalles: toca una lectura o tanqueada para editarla o eliminarla.'],['2.1','Teclado numérico grande para kilometraje, galones, precio y valor.'],['2.0','Registro manual: dos de tres datos calculan el tercero, consecutivo por tanqueada, fotos opcionales como soporte.'],['1.0','Primera versión instalable.']];
 const nextNo=()=>Math.max(0,...S.recs.filter(x=>x.kind==='fill').map(x=>x.n||0))+1;
 const fmtNo=n=>n?'N.º '+String(n).padStart(3,'0'):'';
 function newForm(kind){
