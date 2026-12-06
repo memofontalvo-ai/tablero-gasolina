@@ -254,7 +254,7 @@ function analyze(list){
   const fillsKm=fills.filter(f=>f.km!=null);
   const between=new Map();
   fillsKm.forEach((f,i)=>{if(i>0)between.set(f.id,r1(f.km-fillsKm[i-1].km));});
-  const anchors=fills.filter(f=>f.full===true&&f.km!=null);
+  const anchors=recs.filter(f=>f.full===true&&f.km!=null);
   const segs=[];
   for(let i=1;i<anchors.length;i++){
     const A=anchors[i-1],B=anchors[i];
@@ -404,8 +404,10 @@ function refresh(){
 function paintHeader(){
   $('#sync').innerHTML=S.store?`${ic('check')}<span>${esc(S.store.label)} · v${APP_VERSION}</span>`:`<span class="spin"></span><span>Conectando almacenamiento…</span>`;
   $('[data-a=settings]').innerHTML=ic('gear');
-  $('#b-fill').innerHTML=ic('fuel')+'Registrar tanqueada';
+  const first=S.loaded&&S.recs.length===0;
+  $('#b-fill').innerHTML=ic('fuel')+(first?'Registrar primera tanqueada':'Registrar tanqueada');
   $('#b-odo').innerHTML=ic('gauge')+'Registrar kilometraje';
+  $('#b-odo').style.display=first?'none':'';
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.k===S.tab));
 }
 
@@ -453,7 +455,7 @@ const installCard=()=>{
   if(IOS)return `<div class="ex"><span>Para instalarla: toca el botón Compartir de Safari y elige «Añadir a pantalla de inicio».</span><button class="chip" data-a="hideInstall">Listo</button></div>`;
   return '';
 };
-const demoBanner=()=>S.loaded&&S.recs.length===0?`<div class="ex"><span>Empiezas desde cero. Toca «Registrar tanqueada» para anotar tu primera carga, o «Registrar kilometraje» para anotar solo el odómetro.</span></div>`:'';
+const demoBanner=()=>S.loaded&&S.recs.length===0?`<div class="ex"><span>Empiezas desde cero. <b>Para empezar:</b> llena el tanque hasta el tope y toca «Registrar primera tanqueada». Anota el kilometraje actual del tablero y los datos de la factura. Ese será tu punto de partida.</span></div>`:'';
 
 function odoHTML(km){
   const s=fmtNum(km,1),ch=[...s];
@@ -491,7 +493,7 @@ function viewDash(){
   const ps=pStats(an,mf,mt);const seg=an.lastOkSeg||an.lastSeg;
   const l=an.latest;
   let h=installCard()+demoBanner();
-  h+=`<button class="card tap" data-a="detail" data-k="odo"><div class="row sp"><span class="lbl">Odómetro</span><span class="sub">${l?fmtDT(l.dt):'Sin lecturas'}</span></div>${l?odoHTML(l.km):'<div class="empty">Registra el kilometraje para empezar</div>'}<div class="row sp sub"><span>Recorrido total: <b style="color:var(--tx)">${fmtKm(an.total)}</b></span><span class="row" style="gap:2px">Detalle${ic('chev')}</span></div></button>`;
+  h+=`<button class="card tap" data-a="detail" data-k="odo"><div class="row sp"><span class="lbl">Odómetro</span><span class="sub">${l?fmtDT(l.dt):'Sin lecturas'}</span></div>${l?odoHTML(l.km):'<div class="empty">Registra tu primera tanqueada para empezar</div>'}<div class="row sp sub"><span>Recorrido total: <b style="color:var(--tx)">${fmtKm(an.total)}</b></span><span class="row" style="gap:2px">Detalle${ic('chev')}</span></div></button>`;
   h+=`<button class="card tap gwrap" data-a="detail" data-k="yield"><div class="row sp"><span class="lbl">Rendimiento · último tramo completo</span></div>${gaugeHTML(an.lastOkSeg?an.lastOkSeg.yield:null)}<div style="margin-top:2px">${yieldStatus(an)}</div>${an.lastOkSeg?`<div class="sub" style="margin-top:8px">${fmtD(an.lastOkSeg.A.dt)} → ${fmtD(an.lastOkSeg.B.dt)} · Promedio general ${fmtY(an.avgYield)} km/gal</div>`:`<div class="sub" style="margin-top:8px">${an.anchors.length===1?`Primer tanque lleno registrado (${fmtKm(an.anchors[0].km)}). Cuando llenes el tanque otra vez, aquí aparece cuánto recorriste con ese combustible y el rendimiento.`:'Se necesita un llenado completo inicial y otro de cierre.'}</div>`}</button>`;
   h+=`<div class="list" style="gap:10px">
   <button class="card ind tap" data-a="detail" data-k="since"><span class="ico">${ic('route')}</span><span class="tx"><span class="lbl">Desde la última tanqueada</span><br><span class="sub">${an.lastFill?'Tanqueada del '+fmtD(an.lastFill.dt):'Aún sin tanqueadas con kilometraje'}</span></span><span class="num val">${fmtKm(an.sinceFill)}</span></button>
@@ -517,7 +519,7 @@ function viewDash(){
 function chips(r){
   const o=[];
   if(r.kind==='fill')o.push(`<span class="chip ${r.full===true?'c-in':r.full===false?'':'c-wn'}">${ic('fuel')}${r.full===true?'Tanque lleno':r.full===false?'Parcial':'Sin marcar'}</span>`);
-  else o.push(`<span class="chip">${ic('cam')}Lectura de tablero</span>`);
+  else o.push(`<span class="chip">${ic('gauge')}Lectura de tablero</span>${r.full===true?`<span class="chip c-in">${ic('fuel')}Tanque lleno · punto de partida</span>`:''}`);
   (AN.issues[r.id]||[]).forEach(m=>o.push(`<span class="chip c-er">${ic('alert')}Revisar: ${esc(m)}</span>`));
   if(dupOf(r,AN.recs))o.push(`<span class="chip c-wn">${ic('alert')}Posible duplicada</span>`);
   if(r.kind==='fill'&&(r.km==null||r.gal==null||r.paid==null))o.push(`<span class="chip c-wn">${ic('clock')}Datos pendientes</span>`);
@@ -599,7 +601,7 @@ function viewRep(){
 
 /* ============================== DETALLES ============================== */
 function recLine(r){
-  return `<button class="ld" data-a="open" data-id="${esc(r.id)}" style="width:100%"><span>${r.kind==='fill'&&r.n?fmtNo(r.n)+' · ':''}${fmtDT(r.dt)}<br><span class="sub">${r.kind==='fill'?'Tanqueada · '+(r.full===true?'tanque lleno':r.full===false?'parcial':'sin marcar'):'Lectura de tablero'}${r.station?' · '+esc(r.station):''}</span></span><span style="text-align:right"><b class="num">${r.km==null?'<span class="pm">Pendiente</span>':fmtKm(r.km)}</b>${r.kind==='fill'?`<br><span class="sub">${r.gal==null?'<span class="pm">gal pendiente</span>':fmtGal(r.gal)} · ${r.paid==null?'<span class="pm">$ pendiente</span>':fmtCOP(r.paid)}</span>`:''}</span></button>`;
+  return `<button class="ld" data-a="open" data-id="${esc(r.id)}" style="width:100%"><span>${r.kind==='fill'&&r.n?fmtNo(r.n)+' · ':''}${fmtDT(r.dt)}<br><span class="sub">${r.kind==='fill'?'Tanqueada · '+(r.full===true?'tanque lleno':r.full===false?'parcial':'sin marcar'):'Lectura de tablero'+(r.full===true?' · tanque lleno':'')}${r.station?' · '+esc(r.station):''}</span></span><span style="text-align:right"><b class="num">${r.km==null?'<span class="pm">Pendiente</span>':fmtKm(r.km)}</b>${r.kind==='fill'?`<br><span class="sub">${r.gal==null?'<span class="pm">gal pendiente</span>':fmtGal(r.gal)} · ${r.paid==null?'<span class="pm">$ pendiente</span>':fmtCOP(r.paid)}</span>`:''}</span></button>`;
 }
 function sheet(title,body,foot){
   const s=$('#sheet');
@@ -630,8 +632,8 @@ function openDetail(k){
 /* ============================== FORMULARIO ============================== */
 let F=null;
 const FUELS=['Corriente','Extra','Diésel','Otro'];
-const APP_VERSION='2.3';
-const CHANGELOG=[['2.3','Mensaje claro cuando falta el segundo tanque lleno; el primer registro de tanqueo muestra los km desde la lectura anterior.'],['2.2','Aviso en los detalles: toca una lectura o tanqueada para editarla o eliminarla.'],['2.1','Teclado numérico grande para kilometraje, galones, precio y valor.'],['2.0','Registro manual: dos de tres datos calculan el tercero, consecutivo por tanqueada, fotos opcionales como soporte.'],['1.0','Primera versión instalable.']];
+const APP_VERSION='2.5';
+const CHANGELOG=[['2.5','Al empezar, la app pide primero la tanqueada inicial (tanque lleno + kilometraje actual) como punto de partida.'],['2.4','La lectura inicial de kilometraje puede marcarse con tanque lleno y es el punto de partida del primer tramo.'],['2.3','Mensaje claro cuando falta el segundo tanque lleno; el primer registro de tanqueo muestra los km desde la lectura anterior.'],['2.2','Aviso en los detalles: toca una lectura o tanqueada para editarla o eliminarla.'],['2.1','Teclado numérico grande para kilometraje, galones, precio y valor.'],['2.0','Registro manual: dos de tres datos calculan el tercero, consecutivo por tanqueada, fotos opcionales como soporte.'],['1.0','Primera versión instalable.']];
 const nextNo=()=>Math.max(0,...S.recs.filter(x=>x.kind==='fill').map(x=>x.n||0))+1;
 const fmtNo=n=>n?'N.º '+String(n).padStart(3,'0'):'';
 function newForm(kind){
@@ -649,7 +651,9 @@ function fromRec(r){
 function openForm(kind,rec){
   if(rec&&rec.demo&&isDemo()){toast('Son datos de ejemplo. Toca «Guardar ejemplo» para editarlos.');return}
   F=rec?fromRec(rec):newForm(kind);
-  const title=rec?(kind==='fill'?'Editar tanqueada':'Editar lectura'):(kind==='fill'?'Registrar tanqueada':'Registrar kilometraje');
+  const firstFill=!rec&&kind==='fill'&&AN.recs.length===0;
+  if(firstFill)F.full=true;
+  const title=rec?(kind==='fill'?'Editar tanqueada':'Editar lectura'):(kind==='fill'?(AN.recs.length===0?'Primera tanqueada · punto de partida':'Registrar tanqueada'):'Registrar kilometraje');
   sheet(title,formHTML(),`<button class="btn pri" data-a="save" id="b-save">${ic('check')}${kind==='fill'?'Guardar tanqueada':'Guardar lectura'}</button>${rec?`<button class="btn dng" data-a="del">${ic('trash')}Eliminar registro</button>`:''}`);
   paint();
   if(rec&&S.store){
@@ -675,7 +679,9 @@ function formHTML(){
   const odo=F.kind==='odo';
   let h='';
   if(!odo)h+=`<div class="note" id="nreg"></div>`;
+  if(!odo&&!F.id&&AN.recs.length===0)h+=`<div class="warn"><b>Punto de partida:</b> llena el tanque hasta el tope y anota aquí el kilometraje que marca el tablero y los datos de la factura. Desde esta tanqueada se mide todo.</div>`;
   h+=`<div class="fld"><div class="row sp"><label for="i-km" style="font-weight:600">Kilometraje actual</label><span id="ch-km"></span></div><div class="inw"><input class="in num" id="i-km" data-f="km" data-a="kp" data-k="km" readonly inputmode="none" autocomplete="off" placeholder="Ej. 33.173,1"><span class="suf">km</span></div></div><div id="msg-km"></div>`;
+  if(odo)h+=`<div class="fld"><span style="font-weight:600">¿El tanque estaba lleno en este momento?</span><div class="seg" role="group" aria-label="Tanque lleno"><button data-a="full" data-k="1" id="full1">Sí, tanque lleno</button><button data-a="full" data-k="0" id="full0">No / no sé</button></div><div class="sub">Si lo marcas lleno, esta lectura es el punto de partida para medir el consumo.</div></div>`;
   if(!odo){
     h+=`<div class="fld"><span style="font-weight:600">Tipo de tanqueada</span><div class="seg" role="group" aria-label="Tipo de tanqueada"><button data-a="full" data-k="1" id="full1">Tanque lleno</button><button data-a="full" data-k="0" id="full0">Tanqueada parcial</button></div></div>
     <div class="fld"><span style="font-weight:600">Unidad de la factura</span><div class="seg" role="group" aria-label="Unidad"><button data-a="unit" data-k="gal" id="u-gal">Galones</button><button data-a="unit" data-k="L" id="u-L">Litros</button></div></div>
@@ -699,6 +705,7 @@ function paint(){
   const odo=F.kind==='odo';
   const set=(id,v)=>{const e=document.getElementById(id);if(e&&document.activeElement!==e&&e.value!==v)e.value=v};
   set('i-km',F.t.km);set('i-note',F.note);
+  if(odo){$('#full1').setAttribute('aria-pressed',F.full===true);$('#full0').setAttribute('aria-pressed',F.full!==true)}
   if(!odo){set('i-q',F.t.q);set('i-p',F.t.p);set('i-v',F.t.v);set('i-station',F.station);set('i-fuel',F.fuel);
     $('#full1').setAttribute('aria-pressed',F.full===true);$('#full0').setAttribute('aria-pressed',F.full===false);
     $('#u-gal').setAttribute('aria-pressed',F.unit==='gal');$('#u-L').setAttribute('aria-pressed',F.unit==='L');
@@ -778,7 +785,7 @@ function buildRecord(draft){
     r.unit=F.unit;r.qty=V.q;r.priceOrig=V.p;r.gal=V.q==null?null:(L?V.q/GAL_L:V.q);r.price=V.p==null?null:(L?V.p*GAL_L:V.p);r.paid=V.v;
     r.full=F.full;r.station=F.station.trim();r.fuel=F.fuel;r.otros=F.otros||0;r.discount=F.discount||0;
     r.src.q=F.src.q;r.src.p=F.src.p;r.src.v=F.src.v;
-  }
+  } else r.full=F.full===true?true:null;
   return r;
 }
 
@@ -807,6 +814,7 @@ async function saveForm(force){
   if(!F)return;
   if(!S.store){toast('Conectando almacenamiento… intenta en unos segundos');return}
   const odo=F.kind==='odo',f=F;
+  if(!odo&&!F.id&&AN.recs.length===0){if(F.full!==true){toast('La primera tanqueada debe ser con tanque lleno');return}if(!f.t.km.trim()){toast('Escribe el kilometraje actual del tablero');return}}
   if(!odo&&F.full==null){toast('Marca si fue tanque lleno o parcial');$('#full1').scrollIntoView({block:'center'});return}
   const r=buildRecord();
   if(r.km==null&&!f.t.km.trim()&&(odo||(r.qty==null&&r.paid==null&&r.priceOrig==null))&&!r.hasDash&&!r.hasInv){toast('Agrega al menos un dato');return}
