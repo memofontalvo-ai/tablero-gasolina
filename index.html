@@ -708,8 +708,8 @@ function openDetail(k){
 /* ============================== FORMULARIO ============================== */
 let F=null;
 const FUELS=['Corriente','Extra','Diésel','Otro'];
-const APP_VERSION='4.0';
-const CHANGELOG=[['4.0','Varios vehículos: crea cada vehículo (marca, modelo y referencia) y cambia entre ellos; cada uno lleva su propio historial.'],['3.1','Copia de seguridad en archivo: exportar un archivo (con fotos) y importarlo en el mismo u otro teléfono.'],['3.0','Relojes del período con color y comparación contra la semana o el mes anterior (corte de lunes a domingo); el reloj principal marca el promedio de la semana y del mes.'],['2.7','Orden del Tablero: primero odómetro y rendimiento (tacómetro), después el resumen del período y el detalle.'],['2.6','El Tablero muestra el resumen del período (semana, mes, rango o todo): kilómetros, gasto total, galones, tanqueadas, rendimiento y costo por km.'],['2.5','Al empezar, la app pide primero la tanqueada inicial (tanque lleno + kilometraje actual) como punto de partida.'],['2.4','La lectura inicial de kilometraje puede marcarse con tanque lleno y es el punto de partida del primer tramo.'],['2.3','Mensaje claro cuando falta el segundo tanque lleno; el primer registro de tanqueo muestra los km desde la lectura anterior.'],['2.2','Aviso en los detalles: toca una lectura o tanqueada para editarla o eliminarla.'],['2.1','Teclado numérico grande para kilometraje, galones, precio y valor.'],['2.0','Registro manual: dos de tres datos calculan el tercero, consecutivo por tanqueada, fotos opcionales como soporte.'],['1.0','Primera versión instalable.']];
+const APP_VERSION='4.1';
+const CHANGELOG=[['4.1','En la pantalla de bienvenida se puede importar un archivo de copia para recuperar vehículos e historial.'],['4.0','Varios vehículos: crea cada vehículo (marca, modelo y referencia) y cambia entre ellos; cada uno lleva su propio historial.'],['3.1','Copia de seguridad en archivo: exportar un archivo (con fotos) y importarlo en el mismo u otro teléfono.'],['3.0','Relojes del período con color y comparación contra la semana o el mes anterior (corte de lunes a domingo); el reloj principal marca el promedio de la semana y del mes.'],['2.7','Orden del Tablero: primero odómetro y rendimiento (tacómetro), después el resumen del período y el detalle.'],['2.6','El Tablero muestra el resumen del período (semana, mes, rango o todo): kilómetros, gasto total, galones, tanqueadas, rendimiento y costo por km.'],['2.5','Al empezar, la app pide primero la tanqueada inicial (tanque lleno + kilometraje actual) como punto de partida.'],['2.4','La lectura inicial de kilometraje puede marcarse con tanque lleno y es el punto de partida del primer tramo.'],['2.3','Mensaje claro cuando falta el segundo tanque lleno; el primer registro de tanqueo muestra los km desde la lectura anterior.'],['2.2','Aviso en los detalles: toca una lectura o tanqueada para editarla o eliminarla.'],['2.1','Teclado numérico grande para kilometraje, galones, precio y valor.'],['2.0','Registro manual: dos de tres datos calculan el tercero, consecutivo por tanqueada, fotos opcionales como soporte.'],['1.0','Primera versión instalable.']];
 const nextNo=()=>Math.max(0,...S.recs.filter(x=>x.kind==='fill').map(x=>x.n||0))+1;
 const fmtNo=n=>n?'N.º '+String(n).padStart(3,'0'):'';
 function newForm(kind){
@@ -951,10 +951,12 @@ function openVehicleForm(v,first){
   ${f('v-ref','Referencia o versión',v&&v.ref,'Ej. Híbrida Titanium')}
   ${f('v-anio','Año (opcional)',v&&v.anio,'Ej. 2022','inputmode="numeric" maxlength="4"')}
   ${f('v-placa','Placa (opcional)',v&&v.placa,'Ej. ABC123','autocapitalize="characters"')}
+  ${first?`<div class="lbl" style="margin-top:6px">¿Ya usabas la app?</div><div class="note">Si tienes un archivo de copia de seguridad, impórtalo y recuperas tus vehículos y todo el historial.</div><button class="btn sec" data-a="importFile">Importar archivo de copia</button><input type="file" id="imp-file" accept=".json,application/json,text/plain" hidden>`:''}
   ${v?`<button class="btn dng" data-a="vdel" data-id="${esc(v.id)}">${ic('trash')}Eliminar vehículo y su historial</button>`:''}`,
   `<button class="btn pri" data-a="vsave" data-id="${v?esc(v.id):''}">${ic('check')}Guardar vehículo</button>`);
   if(first){const x=$('#sheet .sh-head .btn-i');if(x)x.style.visibility='hidden'}
 }
+const checkOnboard=()=>setTimeout(()=>{if(S.loaded&&!S.vehicles.length&&$('#sheet').hidden)openVehicleForm(null,true)},350);
 function openVehicles(){
   sheet('Mis vehículos',`<div class="list" style="gap:10px">${S.vehicles.map(v=>`<div class="row" style="gap:8px"><button class="vrow" data-a="vsel" data-id="${esc(v.id)}" aria-current="${v.id===S.vid}">${ic('car')}<span class="vt"><b>${esc(vLabel(v))}</b><span>${esc(vSub(v))||'Sin más datos'}</span></span>${v.id===S.vid?ic('check'):''}</button><button class="btn-i" data-a="vedit" data-id="${esc(v.id)}" aria-label="Editar vehículo">${ic('edit')}</button></div>`).join('')}</div>`,
   `<button class="btn pri" data-a="vnew">${ic('car')}Agregar vehículo</button>`);
@@ -1050,7 +1052,7 @@ const A={
     const first=S.vehicles[0]&&S.vehicles[0].id,mine=S.all.filter(r=>r.kind!=='veh'&&(r.v||first)===v.id);
     if(!await ask('Eliminar vehículo',`Se borran «${esc(vLabel(v))}» y sus ${mine.length} registros con fotos. No se puede deshacer.`,'Sí, eliminar','Cancelar'))return;
     for(const r of mine){await S.store.del(r.id);await S.store.delPhoto(r.id+'_dash');await S.store.delPhoto(r.id+'_inv')}
-    await S.store.del(v.id);closeSheet();toast('Vehículo eliminado');
+    await S.store.del(v.id);closeSheet();toast('Vehículo eliminado');checkOnboard();
   },
   kp(t){t.blur();openKp(t.dataset.k)},
   tab(t){S.tab=t.dataset.k;paintHeader();render();window.scrollTo(0,0)},
@@ -1068,7 +1070,7 @@ const A={
   async doInstall(){if(!deferredInstall)return;deferredInstall.prompt();try{await deferredInstall.userChoice}catch(e){}deferredInstall=null;render()},
   async clearDemo(){for(const r of S.recs.filter(x=>x.demo)){await S.store.del(r.id);await S.store.delPhoto(r.id+'_dash');await S.store.delPhoto(r.id+'_inv')}closeSheet();toast('Registros de prueba borrados')},
   async wipe(){if(!await ask('Borrar todos los datos','Se eliminan todas las lecturas, tanqueadas y fotos. No se puede deshacer.','Sí, borrar todo','Cancelar'))return;
-    for(const r of S.all){await S.store.del(r.id);await S.store.delPhoto(r.id+'_dash');await S.store.delPhoto(r.id+'_inv')}closeSheet();toast('Datos borrados')},
+    for(const r of S.all){await S.store.del(r.id);await S.store.delPhoto(r.id+'_dash');await S.store.delPhoto(r.id+'_inv')}closeSheet();toast('Datos borrados');checkOnboard()},
   async exportFile(){
     if(!S.store){toast('Conectando almacenamiento…');return}
     toast('Preparando el archivo…');
