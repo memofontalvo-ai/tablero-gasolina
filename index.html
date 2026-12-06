@@ -686,8 +686,8 @@ function openDetail(k){
 /* ============================== FORMULARIO ============================== */
 let F=null;
 const FUELS=['Corriente','Extra','Diésel','Otro'];
-const APP_VERSION='3.0';
-const CHANGELOG=[['3.0','Relojes del período con color y comparación contra la semana o el mes anterior (corte de lunes a domingo); el reloj principal marca el promedio de la semana y del mes.'],['2.7','Orden del Tablero: primero odómetro y rendimiento (tacómetro), después el resumen del período y el detalle.'],['2.6','El Tablero muestra el resumen del período (semana, mes, rango o todo): kilómetros, gasto total, galones, tanqueadas, rendimiento y costo por km.'],['2.5','Al empezar, la app pide primero la tanqueada inicial (tanque lleno + kilometraje actual) como punto de partida.'],['2.4','La lectura inicial de kilometraje puede marcarse con tanque lleno y es el punto de partida del primer tramo.'],['2.3','Mensaje claro cuando falta el segundo tanque lleno; el primer registro de tanqueo muestra los km desde la lectura anterior.'],['2.2','Aviso en los detalles: toca una lectura o tanqueada para editarla o eliminarla.'],['2.1','Teclado numérico grande para kilometraje, galones, precio y valor.'],['2.0','Registro manual: dos de tres datos calculan el tercero, consecutivo por tanqueada, fotos opcionales como soporte.'],['1.0','Primera versión instalable.']];
+const APP_VERSION='3.1';
+const CHANGELOG=[['3.1','Copia de seguridad en archivo: exportar un archivo (con fotos) y importarlo en el mismo u otro teléfono.'],['3.0','Relojes del período con color y comparación contra la semana o el mes anterior (corte de lunes a domingo); el reloj principal marca el promedio de la semana y del mes.'],['2.7','Orden del Tablero: primero odómetro y rendimiento (tacómetro), después el resumen del período y el detalle.'],['2.6','El Tablero muestra el resumen del período (semana, mes, rango o todo): kilómetros, gasto total, galones, tanqueadas, rendimiento y costo por km.'],['2.5','Al empezar, la app pide primero la tanqueada inicial (tanque lleno + kilometraje actual) como punto de partida.'],['2.4','La lectura inicial de kilometraje puede marcarse con tanque lleno y es el punto de partida del primer tramo.'],['2.3','Mensaje claro cuando falta el segundo tanque lleno; el primer registro de tanqueo muestra los km desde la lectura anterior.'],['2.2','Aviso en los detalles: toca una lectura o tanqueada para editarla o eliminarla.'],['2.1','Teclado numérico grande para kilometraje, galones, precio y valor.'],['2.0','Registro manual: dos de tres datos calculan el tercero, consecutivo por tanqueada, fotos opcionales como soporte.'],['1.0','Primera versión instalable.']];
 const nextNo=()=>Math.max(0,...S.recs.filter(x=>x.kind==='fill').map(x=>x.n||0))+1;
 const fmtNo=n=>n?'N.º '+String(n).padStart(3,'0'):'';
 function newForm(kind){
@@ -907,15 +907,33 @@ function openSettings(){
   <div class="lbl">Versión de la app: v${APP_VERSION}</div>
   <div class="note">${CHANGELOG.map(c=>'<b>v'+c[0]+'</b> · '+esc(c[1])).join('<br>')}</div>
   <div class="lbl">Copia de seguridad</div>
-  <button class="btn ghost" data-a="export">Copiar copia de seguridad (sin fotos)</button>
-  <textarea class="in" id="imp" rows="3" placeholder="Pega aquí una copia para importarla"></textarea>
-  <button class="btn ghost" data-a="import">Importar copia</button>
+  <div class="note">Guarda un archivo con todos tus registros y fotos. Para pasarlos a otro teléfono, importa ese archivo allá. Importar no duplica: los registros iguales se reemplazan.</div>
+  <button class="btn sec" data-a="exportFile">Exportar archivo de copia</button>
+  <button class="btn sec" data-a="importFile">Importar archivo de copia</button>
+  <input type="file" id="imp-file" accept=".json,application/json,text/plain" hidden>
   <button class="btn dng" data-a="wipe">${ic('trash')}Borrar todos los datos</button>`,`<button class="btn ghost" data-a="close">Cerrar</button>`);
 }
 async function seedReal(){
   if(!S.store){toast('Conectando almacenamiento…');return}
   for(const r of demoRecords())await S.store.save(r);
   closeSheet();toast('Caso de prueba guardado');
+}
+
+async function importBackup(file){
+  if(!S.store){toast('Conectando almacenamiento…');return}
+  try{
+    const obj=JSON.parse(await file.text());
+    const arr=Array.isArray(obj)?obj:(obj&&Array.isArray(obj.records)?obj.records:null);
+    if(!arr)throw 0;
+    const ok=arr.filter(r=>r&&r.id&&r.dt&&(r.kind==='fill'||r.kind==='odo'));
+    if(!ok.length)throw 0;
+    if(!await ask('Importar copia',`El archivo trae ${ok.length} ${ok.length===1?"registro":"registros"}. Los que ya existan se reemplazan y los nuevos se agregan. No se borra nada.`,'Importar','Cancelar'))return;
+    let n=0,np=0;
+    for(const r of ok){await S.store.save(r);n++}
+    const ph=obj&&obj.photos&&typeof obj.photos==='object'?obj.photos:{};
+    for(const k of Object.keys(ph)){if(typeof ph[k]==='string'&&ph[k].startsWith('data:image')){await S.store.setPhoto(k,ph[k]);np++}}
+    closeSheet();toast(n+(n===1?' registro importado':' registros importados')+(np?' y '+np+' fotos':''))
+  }catch(e){toast('No se pudo leer ese archivo. Usa un archivo de copia exportado desde la app.')}
 }
 
 /* ============================== EVENTOS ============================== */
@@ -987,6 +1005,25 @@ const A={
   async clearDemo(){for(const r of S.recs.filter(x=>x.demo)){await S.store.del(r.id);await S.store.delPhoto(r.id+'_dash');await S.store.delPhoto(r.id+'_inv')}closeSheet();toast('Registros de prueba borrados')},
   async wipe(){if(!await ask('Borrar todos los datos','Se eliminan todas las lecturas, tanqueadas y fotos. No se puede deshacer.','Sí, borrar todo','Cancelar'))return;
     for(const r of S.recs){await S.store.del(r.id);await S.store.delPhoto(r.id+'_dash');await S.store.delPhoto(r.id+'_inv')}closeSheet();toast('Datos borrados')},
+  async exportFile(){
+    if(!S.store){toast('Conectando almacenamiento…');return}
+    toast('Preparando el archivo…');
+    try{
+      const photos={};
+      for(const r of S.recs)for(const k of ['dash','inv']){if(r['has'+(k==='dash'?'Dash':'Inv')]){try{const u=await S.store.getPhoto(r.id+'_'+k);if(u)photos[r.id+'_'+k]=u}catch(e){}}}
+      const d=new Date(),pad2=n=>String(n).padStart(2,'0');
+      const name='tablero-gasolina-'+d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'.json';
+      const data={app:'tablero-gasolina',version:APP_VERSION,exported:d.toISOString(),records:S.recs,photos};
+      const file=new File([JSON.stringify(data)],name,{type:'application/json'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        try{await navigator.share({files:[file],title:'Copia de Mi Tablero de Gasolina'});toast('Copia lista. Elige «Guardar en Archivos» o envíala.');return}
+        catch(e){if(e&&e.name==='AbortError')return}
+      }
+      const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+      toast('Archivo descargado: '+name);
+    }catch(e){toast('No se pudo crear el archivo')}
+  },
+  importFile(){const i=$('#imp-file');if(i)i.click()},
   async export(){
     const txt=JSON.stringify(S.recs.map(r=>r),null,1);
     try{await navigator.clipboard.writeText(txt);toast('Copia en el portapapeles')}
@@ -1024,6 +1061,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='imp-file'){const f=t.files&&t.files[0];t.value='';if(f)importBackup(f);return}
   if(t.dataset&&t.dataset.file){const f=t.files&&t.files[0];t.value='';onFile(t.dataset.file,f);return}
   if(!F||!t.dataset)return;
   if(t.dataset.f==='fuel')F.fuel=t.value;
