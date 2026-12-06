@@ -1,5 +1,5 @@
 /* Service worker: deja la app disponible sin internet. Cambia VERSION cuando actualices la app. */
-const VERSION='tablero-gasolina-v2.6',RT='tablero-gasolina-motor';
+const VERSION='tablero-gasolina-v3.0',RT='tablero-gasolina-motor';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION&&k!==RT).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

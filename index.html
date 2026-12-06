@@ -57,6 +57,13 @@ main{display:flex;flex-direction:column;gap:14px;margin-top:14px}
 .sep{font:700 28px var(--fd);color:var(--mu);width:8px;text-align:center}
 .unit{font:600 18px var(--fd);color:var(--mu);margin-left:6px;align-self:center}
 .gwrap{text-align:center}
+.dials{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.dial{background:var(--s2);border-radius:16px;padding:8px 6px 10px;text-align:center;min-width:0}
+.dial>svg{width:100%;max-width:150px;height:auto}
+.dial .dd .ic{width:14px;height:14px}
+.dial .dl{font-weight:600;color:var(--mu);font-size:13px}
+.dial .dd{font-size:12px;margin-top:2px;display:flex;justify-content:center;gap:4px;align-items:center;flex-wrap:wrap}
+.lg{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--mu)}.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .gwrap svg{width:100%;max-width:340px;height:auto}
 .ind{display:flex;align-items:center;gap:12px;padding:14px 16px}
 .ind .ico{width:40px;height:40px;border-radius:12px;background:var(--s2);display:grid;place-items:center;color:var(--ac);flex:none}
@@ -461,8 +468,9 @@ function odoHTML(km){
   const s=fmtNum(km,1),ch=[...s];
   return `<div class="odo" role="img" aria-label="Odómetro ${esc(s)} kilómetros">${ch.map((c,i)=>c==='.'||c===','?`<span class="sep">${c}</span>`:`<span class="dg${i===ch.length-1?' tenth':''}">${c}</span>`).join('')}<span class="unit">km</span></div>`;
 }
-function gaugeHTML(val,avg,prevAvg){
-  const max=val!=null&&val>72?Math.ceil(val*1.15/10)*10:80;
+function gaugeHTML(val,marks,color){
+  marks=marks||[];color=color||'#56c8ff';
+  const mv=Math.max(val||0,...marks.map(m=>m.v||0));const max=mv>72?Math.ceil(mv*1.15/10)*10:80;
   const pct=val==null?0:Math.min(1,val/max);
   const cx=150,cy=150,R=112;
   let ticks='';
@@ -473,8 +481,9 @@ function gaugeHTML(val,avg,prevAvg){
   const arc=`M ${cx-R} ${cy} A ${R} ${R} 0 0 1 ${cx+R} ${cy}`;
   return `<svg viewBox="0 0 300 232" role="img" aria-label="Rendimiento ${val==null?'sin dato':fmtY(val)+' kilómetros por galón'}">
   <path d="${arc}" fill="none" stroke="#232d40" stroke-width="18" stroke-linecap="round"/>
-  <path d="${arc}" fill="none" stroke="#56c8ff" stroke-width="18" stroke-linecap="round" pathLength="100" stroke-dasharray="${(pct*100).toFixed(2)} 100"/>
+  <path d="${arc}" fill="none" stroke="${color}" stroke-width="18" stroke-linecap="round" pathLength="100" stroke-dasharray="${(pct*100).toFixed(2)} 100"/>
   ${ticks}
+  ${marks.filter(m=>m.v!=null).map(m=>{const a=Math.PI*(1-Math.min(1,m.v/max)),x1=cx+Math.cos(a)*(R+13),y1=cy-Math.sin(a)*(R+13),x2=cx+Math.cos(a)*(R-13),y2=cy-Math.sin(a)*(R-13);return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${m.c}" stroke-width="5" stroke-linecap="round"/>`}).join('')}
   ${val!=null?`<g transform="rotate(${(pct*180).toFixed(1)} ${cx} ${cy})"><line x1="${cx-R+26}" y1="${cy}" x2="${cx-30}" y2="${cy}" stroke="#eef2f8" stroke-width="4" stroke-linecap="round"/></g>`:''}
   <circle cx="${cx}" cy="${cy}" r="9" fill="#eef2f8"/><circle cx="${cx}" cy="${cy}" r="4" fill="#0a0d12"/>
   <text x="150" y="205" text-anchor="middle" style="fill:#eef2f8;font:700 44px 'Oxanium',sans-serif">${val==null?'—':fmtY(val)}</text>
@@ -488,16 +497,59 @@ function yieldStatus(an){
   if(Math.abs(d)<3)return `<span class="chip c-in">${ic('dot')}En el promedio (${fmtNum(pa,2)})</span>`;
   return d>0?`<span class="chip c-ok">${ic('up')}${fmtNum(d,1)} % por encima del promedio previo</span>`:`<span class="chip c-wn">${ic('down')}${fmtNum(-d,1)} % por debajo del promedio previo</span>`;
 }
+const nice=x=>{if(!(x>0))return 1;const e=Math.pow(10,Math.floor(Math.log10(x))),f=x/e;return (f<=1?1:f<=2?2:f<=5?5:10)*e};
+const C_OK='#62d99a',C_WN='#ffb64d',C_IN='#56c8ff';
+function prevRange(R){
+  const P=S.P;
+  if(P.mode==='week'){const f=addDays(new Date(R.from),-7);return{from:f.getTime(),to:R.from,l:'semana anterior'}}
+  if(P.mode==='month'){const f=addMonths(new Date(R.from),-1);return{from:f.getTime(),to:R.from,l:'mes anterior'}}
+  if(P.mode==='range'){const len=R.to-R.from;return{from:R.from-len,to:R.from,l:'rango anterior'}}
+  return null;
+}
+function dialHTML(o){
+  const has=o.val!=null;
+  const mx=nice(Math.max(o.val||0,o.prev||0)*1.3||1);
+  const cx=80,cy=76,r=50,A0=135;
+  const pt=(a,rr)=>[cx+rr*Math.cos(a*Math.PI/180),cy+rr*Math.sin(a*Math.PI/180)];
+  const arc=(f)=>{const a1=A0+270*f,[x0,y0]=pt(A0,r),[x1,y1]=pt(a1,r);return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${270*f>180?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`};
+  const f=has?Math.min(1,o.val/mx):0;
+  let tick='';
+  if(o.prev!=null){const a=A0+270*Math.min(1,o.prev/mx),[x0,y0]=pt(a,r-9),[x1,y1]=pt(a,r+9);tick=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#eef2f8" stroke-width="3" stroke-linecap="round"/>`}
+  let dd;
+  if(o.prev==null)dd=`<span class="sub">Sin ${esc(o.pl||'período anterior')}</span>`;
+  else if(!has)dd=`<span class="sub">Sin dato en el período</span>`;
+  else{const d=o.prev?(o.val-o.prev)/o.prev*100:0;dd=Math.abs(d)<0.5?`<span class="sub">${ic('dot')}Igual que ${esc(o.pl)}</span>`:`<span style="color:${o.col}">${ic(d>0?'up':'down')}${fmtNum(Math.abs(d),1)} % vs ${esc(o.pl)}</span>`}
+  return `<div class="dial"><svg viewBox="0 0 160 124" role="img" aria-label="${esc(o.label)} ${has?esc(o.txt):'sin dato'}"><path d="${arc(1)}" fill="none" stroke="#232d40" stroke-width="12" stroke-linecap="round"/>${has&&f>0?`<path d="${arc(f)}" fill="none" stroke="${o.col}" stroke-width="12" stroke-linecap="round"/>`:''}${tick}<text x="80" y="${o.txt&&o.txt.length>6?78:80}" text-anchor="middle" style="fill:#eef2f8;font:700 ${o.txt&&o.txt.length>10?13:o.txt&&o.txt.length>6?15:22}px 'Oxanium',sans-serif">${has?esc(o.txt):'—'}</text><text x="80" y="98" text-anchor="middle" style="fill:#9aa7bd;font:600 11px 'IBM Plex Sans',sans-serif">${esc(o.unit)}</text></svg><div class="dl">${esc(o.label)}</div><div class="dd">${dd}</div></div>`;
+}
+function cmpCol(cur,prev,higherBetter){
+  if(cur==null||prev==null||!prev)return C_IN;
+  const d=(cur-prev)/prev*100;if(Math.abs(d)<3)return C_IN;
+  return ((d>0)===higherBetter)?C_OK:C_WN;
+}
 function viewDash(){
   const an=AN,now=new Date(),mf=monthStart(now).getTime(),mt=addMonths(monthStart(now),1).getTime();
   const ps=pStats(an,mf,mt);const seg=an.lastOkSeg||an.lastSeg;
   const l=an.latest;
   let h=installCard()+demoBanner();
-  const R=getRange(),pp=pStats(an,R.from,R.to);
-  const tl=(l,v,sb)=>`<div class="stat"><span class="sub">${l}</span><span class="num">${v}</span>${sb?`<span class="sub">${sb}</span>`:''}</div>`;
-  h+=`<div class="card"><div class="lbl" style="margin-bottom:10px">Resumen del período</div>${periodBar()}<div class="grid2" style="margin-top:12px">${tl('Kilómetros recorridos',fmtKm(pp.km),'Según el odómetro')}${tl('Gasto en gasolina',fmtCOP(pp.paid),pp.n+(pp.n===1?' tanqueada':' tanqueadas')+(pp.pend?' · '+pp.pend+' pendientes':''))}${tl('Galones comprados',fmtNum(pp.gal,3,true),'Comprados, no consumidos')}${tl('Precio promedio',pp.wp==null?'—':fmtCOP(pp.wp)+'/gal','Gasto ÷ galones')}${tl('Rendimiento promedio',pp.avgY==null?'—':fmtY(pp.avgY)+' km/gal',pp.sg.length+(pp.sg.length===1?' tramo cerrado':' tramos cerrados'))}${tl('Costo por kilómetro',pp.cpk==null?'—':fmtCOP(pp.cpk),'Tramos completos')}</div></div>`;
+  const _now=new Date(),wk=pStats(an,weekStart(_now).getTime(),addDays(weekStart(_now),7).getTime()),mo=pStats(an,monthStart(_now).getTime(),addMonths(monthStart(_now),1).getTime());
+  const gMarks=[{v:wk.avgY,c:C_WN,l:'Semana'},{v:mo.avgY,c:'#c79bff',l:'Mes'}];
+  let gCol=C_IN;{const ok=an.okSegs;if(ok.length>1){const last=ok[ok.length-1],pv=ok.slice(0,-1),pa=sum(pv.map(x=>x.km))/sum(pv.map(x=>x.gal));gCol=cmpCol(last.yield,pa,true)}}
+  const gLegend=an.okSegs.length?`<div class="lg"><span><i style="background:#eef2f8"></i>Actual ${fmtY(an.lastOkSeg.yield)}</span><span><i style="background:${C_WN}"></i>Semana ${wk.avgY==null?'—':fmtY(wk.avgY)}</span><span><i style="background:#c79bff"></i>Mes ${mo.avgY==null?'—':fmtY(mo.avgY)}</span></div>`:'';
   h+=`<button class="card tap" data-a="detail" data-k="odo"><div class="row sp"><span class="lbl">Odómetro</span><span class="sub">${l?fmtDT(l.dt):'Sin lecturas'}</span></div>${l?odoHTML(l.km):'<div class="empty">Registra tu primera tanqueada para empezar</div>'}<div class="row sp sub"><span>Recorrido total: <b style="color:var(--tx)">${fmtKm(an.total)}</b></span><span class="row" style="gap:2px">Detalle${ic('chev')}</span></div></button>`;
-  h+=`<button class="card tap gwrap" data-a="detail" data-k="yield"><div class="row sp"><span class="lbl">Rendimiento · último tramo completo</span></div>${gaugeHTML(an.lastOkSeg?an.lastOkSeg.yield:null)}<div style="margin-top:2px">${yieldStatus(an)}</div>${an.lastOkSeg?`<div class="sub" style="margin-top:8px">${fmtD(an.lastOkSeg.A.dt)} → ${fmtD(an.lastOkSeg.B.dt)} · Promedio general ${fmtY(an.avgYield)} km/gal</div>`:`<div class="sub" style="margin-top:8px">${an.anchors.length===1?`Primer tanque lleno registrado (${fmtKm(an.anchors[0].km)}). Cuando llenes el tanque otra vez, aquí aparece cuánto recorriste con ese combustible y el rendimiento.`:'Se necesita un llenado completo inicial y otro de cierre.'}</div>`}</button>`;
+  h+=`<button class="card tap gwrap" data-a="detail" data-k="yield"><div class="row sp"><span class="lbl">Rendimiento · último tramo completo</span></div>${gaugeHTML(an.lastOkSeg?an.lastOkSeg.yield:null,gMarks,gCol)}<div style="margin-top:2px">${yieldStatus(an)}</div>${gLegend}${an.lastOkSeg?`<div class="sub" style="margin-top:8px">${fmtD(an.lastOkSeg.A.dt)} → ${fmtD(an.lastOkSeg.B.dt)} · Promedio general ${fmtY(an.avgYield)} km/gal</div>`:`<div class="sub" style="margin-top:8px">${an.anchors.length===1?`Primer tanque lleno registrado (${fmtKm(an.anchors[0].km)}). Cuando llenes el tanque otra vez, aquí aparece cuánto recorriste con ese combustible y el rendimiento.`:'Se necesita un llenado completo inicial y otro de cierre.'}</div>`}</button>`;
+  const R=getRange(),pp=pStats(an,R.from,R.to),PR=prevRange(R),pv=PR?pStats(an,PR.from,PR.to):null;
+  const pl=PR?PR.l:'período anterior',pvv=k=>pv&&pv.n>0?pv[k]:null;
+  const noPrev=!pv||pv.n===0;
+  const dl=[
+    {label:'Rendimiento promedio',unit:'km / galón',val:pp.avgY,txt:pp.avgY==null?'':fmtY(pp.avgY),prev:noPrev?null:pv.avgY,col:cmpCol(pp.avgY,noPrev?null:pv.avgY,true)},
+    {label:'Costo por kilómetro',unit:'COP / km',val:pp.cpk,txt:pp.cpk==null?'':fmtCOP(pp.cpk),prev:noPrev?null:pv.cpk,col:cmpCol(pp.cpk,noPrev?null:pv.cpk,false)},
+    {label:'Kilómetros',unit:'km',val:pp.km,txt:pp.km==null?'':fmtNum(pp.km,1),prev:noPrev?null:pv.km,col:C_IN},
+    {label:'Gasto en gasolina',unit:'COP',val:pp.n?pp.paid:null,txt:pp.n?fmtCOP(pp.paid):'',prev:noPrev?null:pv.paid,col:'#c79bff'},
+    {label:'Galones comprados',unit:'galones',val:pp.n?pp.gal:null,txt:pp.n?fmtNum(pp.gal,3,true):'',prev:noPrev?null:pv.gal,col:'#62d99a'},
+    {label:'Precio promedio',unit:'COP / galón',val:pp.wp,txt:pp.wp==null?'':fmtCOP(pp.wp),prev:noPrev?null:pv.wp,col:cmpCol(pp.wp,noPrev?null:pv.wp,false)}
+  ].map(o=>Object.assign(o,{pl}));
+  const cmpNote=PR?(noPrev?`Aún no hay ${pl} para comparar.`:`La marca blanca es el valor de la ${pl}. Verde: mejor; ámbar: peor.`):'Elige Semana o Mes para comparar con el período anterior.';
+  h+=`<div class="card"><div class="lbl" style="margin-bottom:10px">Indicadores del período</div>${periodBar()}<div class="dials">${dl.map(dialHTML).join('')}</div><div class="sub" style="margin-top:10px">${cmpNote} Semana de lunes a domingo.</div></div>`;
   h+=`<div class="list" style="gap:10px">
   <button class="card ind tap" data-a="detail" data-k="since"><span class="ico">${ic('route')}</span><span class="tx"><span class="lbl">Desde la última tanqueada</span><br><span class="sub">${an.lastFill?'Tanqueada del '+fmtD(an.lastFill.dt):'Aún sin tanqueadas con kilometraje'}</span></span><span class="num val">${fmtKm(an.sinceFill)}</span></button>
 </div>`;
@@ -634,8 +686,8 @@ function openDetail(k){
 /* ============================== FORMULARIO ============================== */
 let F=null;
 const FUELS=['Corriente','Extra','Diésel','Otro'];
-const APP_VERSION='2.6';
-const CHANGELOG=[['2.6','El Tablero muestra el resumen del período (semana, mes, rango o todo): kilómetros, gasto total, galones, tanqueadas, rendimiento y costo por km.'],['2.5','Al empezar, la app pide primero la tanqueada inicial (tanque lleno + kilometraje actual) como punto de partida.'],['2.4','La lectura inicial de kilometraje puede marcarse con tanque lleno y es el punto de partida del primer tramo.'],['2.3','Mensaje claro cuando falta el segundo tanque lleno; el primer registro de tanqueo muestra los km desde la lectura anterior.'],['2.2','Aviso en los detalles: toca una lectura o tanqueada para editarla o eliminarla.'],['2.1','Teclado numérico grande para kilometraje, galones, precio y valor.'],['2.0','Registro manual: dos de tres datos calculan el tercero, consecutivo por tanqueada, fotos opcionales como soporte.'],['1.0','Primera versión instalable.']];
+const APP_VERSION='3.0';
+const CHANGELOG=[['3.0','Relojes del período con color y comparación contra la semana o el mes anterior (corte de lunes a domingo); el reloj principal marca el promedio de la semana y del mes.'],['2.7','Orden del Tablero: primero odómetro y rendimiento (tacómetro), después el resumen del período y el detalle.'],['2.6','El Tablero muestra el resumen del período (semana, mes, rango o todo): kilómetros, gasto total, galones, tanqueadas, rendimiento y costo por km.'],['2.5','Al empezar, la app pide primero la tanqueada inicial (tanque lleno + kilometraje actual) como punto de partida.'],['2.4','La lectura inicial de kilometraje puede marcarse con tanque lleno y es el punto de partida del primer tramo.'],['2.3','Mensaje claro cuando falta el segundo tanque lleno; el primer registro de tanqueo muestra los km desde la lectura anterior.'],['2.2','Aviso en los detalles: toca una lectura o tanqueada para editarla o eliminarla.'],['2.1','Teclado numérico grande para kilometraje, galones, precio y valor.'],['2.0','Registro manual: dos de tres datos calculan el tercero, consecutivo por tanqueada, fotos opcionales como soporte.'],['1.0','Primera versión instalable.']];
 const nextNo=()=>Math.max(0,...S.recs.filter(x=>x.kind==='fill').map(x=>x.n||0))+1;
 const fmtNo=n=>n?'N.º '+String(n).padStart(3,'0'):'';
 function newForm(kind){
