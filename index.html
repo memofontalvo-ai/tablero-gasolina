@@ -30,6 +30,13 @@ input,select,textarea{font:inherit;color:inherit}
 #app{max-width:560px;margin:0 auto;padding:0 16px calc(112px + env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 0 10px}
 h1{font:700 20px/1.1 var(--fd);letter-spacing:.03em;text-transform:uppercase}
+.vbar[hidden]{display:none}
+.vbar{display:flex;align-items:center;gap:10px;width:100%;background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 10px;color:var(--tx);font-weight:700;font-size:15px;text-align:left}
+.vbar .vs{color:var(--mu);font-weight:500;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.vbar .ic{flex:none}
+.vrow{display:flex;align-items:center;gap:10px;width:100%;background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--tx);text-align:left}
+.vrow[aria-current=true]{border-color:var(--ac)}
+.vrow .vt{flex:1;min-width:0}.vrow .vt b{display:block;font-size:16px}.vrow .vt span{color:var(--mu);font-size:13px}
 .sync{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mu);margin-top:4px}
 .btn-i{width:44px;height:44px;border-radius:12px;background:var(--s1);border:1px solid var(--line);display:grid;place-items:center}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--s1);padding:4px;border-radius:14px;border:1px solid var(--line)}
@@ -163,6 +170,7 @@ pre.cp{background:var(--s2);border-radius:12px;padding:10px;font-size:12px;max-h
     </div>
     <button class="btn-i" data-a="settings" aria-label="Ajustes"></button>
   </header>
+  <button class="vbar" id="b-veh" data-a="vehicles" hidden></button>
   <nav class="tabs" role="tablist" aria-label="Secciones">
     <button class="tab" role="tab" data-a="tab" data-k="dash">Tablero</button>
     <button class="tab" role="tab" data-a="tab" data-k="hist">Historial</button>
@@ -196,6 +204,7 @@ x:'<path d="M6 6l12 12M18 6L6 18"/>',
 gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
 zoom:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8v6M8 11h6"/>',
 retry:'<path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4.5v4h4"/>',
+car:'<path d="M4 16v-4l1.8-5h12.4L20 12v4M3 16h18M7 16v2.5M17 16v2.5"/><circle cx="8" cy="13" r=".9"/><circle cx="16" cy="13" r=".9"/>',
 up:'<path d="M12 6l7 11H5z"/>',down:'<path d="M12 18L5 7h14z"/>',dot:'<circle cx="12" cy="12" r="5"/>',
 fuel:'<path d="M6 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M4.5 20h12M15 9h2.5a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 0 3 0V8l-3-3"/>',
 route:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>',
@@ -390,7 +399,7 @@ function initMem(){
 }
 
 /* ============================== ESTADO ============================== */
-const S={recs:[],store:null,loaded:false,tab:'dash',typ:'all',
+const S={recs:[],all:[],vehicles:[],vid:null,store:null,loaded:false,tab:'dash',typ:'all',
   P:{mode:'month',anchor:new Date(),from:toISODate(addDays(new Date(),-30)),to:toISODate(new Date())}};
 function demoRecords(){
   const n=Date.now();const d=(days,h,m)=>{const x=new Date(n-days*DAY);x.setHours(h,m,0,0);return x.getTime()};
@@ -402,6 +411,16 @@ function demoRecords(){
   ];
 }
 const viewRecs=()=>S.recs;
+const vLabel=v=>[v.marca,v.modelo].filter(Boolean).join(' ')||'Vehículo';
+const vSub=v=>[v.ref,v.anio,v.placa].filter(Boolean).join(' · ');
+function deriveState(all){
+  S.all=all;S.vehicles=all.filter(r=>r.kind==='veh').sort((a,b)=>(a.created||0)-(b.created||0));
+  let id=null;try{id=localStorage.getItem('tg-vid')}catch(e){}
+  if(!S.vehicles.find(v=>v.id===id))id=S.vehicles[0]?S.vehicles[0].id:null;
+  S.vid=id;const first=S.vehicles[0]&&S.vehicles[0].id;
+  S.recs=all.filter(r=>r.kind!=='veh'&&(r.v||first)===id);
+}
+const setVid=id=>{S.vid=id;try{localStorage.setItem('tg-vid',id)}catch(e){}};
 const isDemo=()=>false;
 let AN=analyze([]);
 function refresh(){
@@ -411,10 +430,13 @@ function refresh(){
 function paintHeader(){
   $('#sync').innerHTML=S.store?`${ic('check')}<span>${esc(S.store.label)} · v${APP_VERSION}</span>`:`<span class="spin"></span><span>Conectando almacenamiento…</span>`;
   $('[data-a=settings]').innerHTML=ic('gear');
+  const vb=$('#b-veh'),cv=S.vehicles.find(v=>v.id===S.vid);
+  if(vb){vb.hidden=!cv;if(cv)vb.innerHTML=ic('car')+'<span>'+esc(vLabel(cv))+'</span><span class="vs">'+esc(vSub(cv))+'</span>'+ic('chev')}
   const first=S.loaded&&S.recs.length===0;
   $('#b-fill').innerHTML=ic('fuel')+(first?'Registrar primera tanqueada':'Registrar tanqueada');
   $('#b-odo').innerHTML=ic('gauge')+'Registrar kilometraje';
-  $('#b-odo').style.display=first?'none':'';
+  $('#b-odo').style.display=first||!cv?'none':'';
+  $('#b-fill').style.display=cv?'':'none';
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.k===S.tab));
 }
 
@@ -462,7 +484,7 @@ const installCard=()=>{
   if(IOS)return `<div class="ex"><span>Para instalarla: toca el botón Compartir de Safari y elige «Añadir a pantalla de inicio».</span><button class="chip" data-a="hideInstall">Listo</button></div>`;
   return '';
 };
-const demoBanner=()=>S.loaded&&S.recs.length===0?`<div class="ex"><span>Empiezas desde cero. <b>Para empezar:</b> llena el tanque hasta el tope y toca «Registrar primera tanqueada». Anota el kilometraje actual del tablero y los datos de la factura. Ese será tu punto de partida.</span></div>`:'';
+const demoBanner=()=>S.loaded&&S.vehicles.length===0?`<div class="ex"><span><b>Primero crea tu vehículo:</b> marca, modelo y referencia.</span><button class="chip c-in" data-a="vnew">Crear vehículo</button></div>`:S.loaded&&S.recs.length===0?`<div class="ex"><span>Empiezas desde cero. <b>Para empezar:</b> llena el tanque hasta el tope y toca «Registrar primera tanqueada». Anota el kilometraje actual del tablero y los datos de la factura. Ese será tu punto de partida.</span></div>`:'';
 
 function odoHTML(km){
   const s=fmtNum(km,1),ch=[...s];
@@ -686,8 +708,8 @@ function openDetail(k){
 /* ============================== FORMULARIO ============================== */
 let F=null;
 const FUELS=['Corriente','Extra','Diésel','Otro'];
-const APP_VERSION='3.1';
-const CHANGELOG=[['3.1','Copia de seguridad en archivo: exportar un archivo (con fotos) y importarlo en el mismo u otro teléfono.'],['3.0','Relojes del período con color y comparación contra la semana o el mes anterior (corte de lunes a domingo); el reloj principal marca el promedio de la semana y del mes.'],['2.7','Orden del Tablero: primero odómetro y rendimiento (tacómetro), después el resumen del período y el detalle.'],['2.6','El Tablero muestra el resumen del período (semana, mes, rango o todo): kilómetros, gasto total, galones, tanqueadas, rendimiento y costo por km.'],['2.5','Al empezar, la app pide primero la tanqueada inicial (tanque lleno + kilometraje actual) como punto de partida.'],['2.4','La lectura inicial de kilometraje puede marcarse con tanque lleno y es el punto de partida del primer tramo.'],['2.3','Mensaje claro cuando falta el segundo tanque lleno; el primer registro de tanqueo muestra los km desde la lectura anterior.'],['2.2','Aviso en los detalles: toca una lectura o tanqueada para editarla o eliminarla.'],['2.1','Teclado numérico grande para kilometraje, galones, precio y valor.'],['2.0','Registro manual: dos de tres datos calculan el tercero, consecutivo por tanqueada, fotos opcionales como soporte.'],['1.0','Primera versión instalable.']];
+const APP_VERSION='4.0';
+const CHANGELOG=[['4.0','Varios vehículos: crea cada vehículo (marca, modelo y referencia) y cambia entre ellos; cada uno lleva su propio historial.'],['3.1','Copia de seguridad en archivo: exportar un archivo (con fotos) y importarlo en el mismo u otro teléfono.'],['3.0','Relojes del período con color y comparación contra la semana o el mes anterior (corte de lunes a domingo); el reloj principal marca el promedio de la semana y del mes.'],['2.7','Orden del Tablero: primero odómetro y rendimiento (tacómetro), después el resumen del período y el detalle.'],['2.6','El Tablero muestra el resumen del período (semana, mes, rango o todo): kilómetros, gasto total, galones, tanqueadas, rendimiento y costo por km.'],['2.5','Al empezar, la app pide primero la tanqueada inicial (tanque lleno + kilometraje actual) como punto de partida.'],['2.4','La lectura inicial de kilometraje puede marcarse con tanque lleno y es el punto de partida del primer tramo.'],['2.3','Mensaje claro cuando falta el segundo tanque lleno; el primer registro de tanqueo muestra los km desde la lectura anterior.'],['2.2','Aviso en los detalles: toca una lectura o tanqueada para editarla o eliminarla.'],['2.1','Teclado numérico grande para kilometraje, galones, precio y valor.'],['2.0','Registro manual: dos de tres datos calculan el tercero, consecutivo por tanqueada, fotos opcionales como soporte.'],['1.0','Primera versión instalable.']];
 const nextNo=()=>Math.max(0,...S.recs.filter(x=>x.kind==='fill').map(x=>x.n||0))+1;
 const fmtNo=n=>n?'N.º '+String(n).padStart(3,'0'):'';
 function newForm(kind){
@@ -696,7 +718,7 @@ function newForm(kind){
     ph:{dash:{url:null,blob:null,st:'',msg:'',changed:false},inv:{url:null,blob:null,st:'',msg:'',changed:false}}};
 }
 function fromRec(r){
-  const f=newForm(r.kind);f.id=r.id;f.created=r.created;f.dt=r.dt;f.edited=true;f.unit=r.unit||'gal';f.station=r.station||'';f.fuel=r.fuel||'Corriente';f.full=r.full==null?null:r.full;f.note=r.note||'';f.demo=!!r.demo;f.n=r.n||null;f.n=r.n||null;
+  const f=newForm(r.kind);f.id=r.id;f.created=r.created;f.dt=r.dt;f.edited=true;f.unit=r.unit||'gal';f.station=r.station||'';f.fuel=r.fuel||'Corriente';f.full=r.full==null?null:r.full;f.note=r.note||'';f.demo=!!r.demo;f.n=r.n||null;f.v=r.v||null;f.n=r.n||null;
   f.t.km=r.km==null?'':fmtNum(r.km,1);f.t.q=r.qty==null?'':fmtNum(r.qty,3,true);f.t.p=r.priceOrig==null?'':fmtNum(r.priceOrig,f.unit==='L'?1:0,true);f.t.v=r.paid==null?'':fmtNum(r.paid,0);
   const s=r.src||{};f.src.km=r.km==null?'':(s.km||'manual');f.src.q=r.qty==null?'':(s.q||'manual');f.src.p=r.priceOrig==null?'':(s.p||'manual');f.src.v=r.paid==null?'':(s.v||'manual');
   f.otros=r.otros||0;f.discount=r.discount||0;f.ack=true;f.hasDash=!!r.hasDash;f.hasInv=!!r.hasInv;
@@ -833,7 +855,7 @@ function paintMsgs(){
 function buildRecord(draft){
   const V=vals(),km=parseNum(F.t.km,'km');const L=F.unit==='L';
   const odo=F.kind==='odo';
-  const r={id:F.id||'tmp',kind:F.kind,dt:F.edited&&F.dt?F.dt:Date.now(),km:km!=null&&km>0?km:null,note:F.note.trim(),demo:F.demo,created:F.created||Date.now(),n:F.n||null,
+  const r={id:F.id||'tmp',kind:F.kind,dt:F.edited&&F.dt?F.dt:Date.now(),km:km!=null&&km>0?km:null,note:F.note.trim(),demo:F.demo,created:F.created||Date.now(),n:F.n||null,v:F.v||S.vid,
     hasDash:!!F.ph.dash.url,hasInv:!!F.ph.inv.url,src:{km:F.src.km}};
   if(!odo){
     r.unit=F.unit;r.qty=V.q;r.priceOrig=V.p;r.gal=V.q==null?null:(L?V.q/GAL_L:V.q);r.price=V.p==null?null:(L?V.p*GAL_L:V.p);r.paid=V.v;
@@ -915,17 +937,35 @@ function openSettings(){
 }
 async function seedReal(){
   if(!S.store){toast('Conectando almacenamiento…');return}
-  for(const r of demoRecords())await S.store.save(r);
+  for(const r of demoRecords())await S.store.save({...r,v:S.vid});
   closeSheet();toast('Caso de prueba guardado');
 }
 
+const BRANDS=['Chevrolet','Renault','Mazda','Toyota','Kia','Hyundai','Ford','Nissan','Volkswagen','Suzuki','Honda','Mitsubishi','Jeep','BMW','Mercedes-Benz','Audi','Peugeot','Citroën','Fiat','Chery','Subaru','Volvo','AKT','Bajaj','Yamaha'];
+function openVehicleForm(v,first){
+  const t=v?'Editar vehículo':(first?'Crea tu vehículo':'Nuevo vehículo');
+  const f=(id,l,val,ph,extra)=>`<label class="fld"><span style="font-weight:600">${l}</span><input class="in" id="${id}" value="${esc(val||'')}" placeholder="${ph}" autocomplete="off" ${extra||''}></label>`;
+  sheet(t,`${first?'<div class="note">Cada vehículo lleva su propio historial. Empieza por los datos del primero; luego podrás agregar más.</div>':''}
+  ${f('v-marca','Marca',v&&v.marca,'Ej. Ford','list="dl-br"')}<datalist id="dl-br">${BRANDS.map(b=>`<option value="${b}">`).join('')}</datalist>
+  ${f('v-modelo','Modelo',v&&v.modelo,'Ej. Escape')}
+  ${f('v-ref','Referencia o versión',v&&v.ref,'Ej. Híbrida Titanium')}
+  ${f('v-anio','Año (opcional)',v&&v.anio,'Ej. 2022','inputmode="numeric" maxlength="4"')}
+  ${f('v-placa','Placa (opcional)',v&&v.placa,'Ej. ABC123','autocapitalize="characters"')}
+  ${v?`<button class="btn dng" data-a="vdel" data-id="${esc(v.id)}">${ic('trash')}Eliminar vehículo y su historial</button>`:''}`,
+  `<button class="btn pri" data-a="vsave" data-id="${v?esc(v.id):''}">${ic('check')}Guardar vehículo</button>`);
+  if(first){const x=$('#sheet .sh-head .btn-i');if(x)x.style.visibility='hidden'}
+}
+function openVehicles(){
+  sheet('Mis vehículos',`<div class="list" style="gap:10px">${S.vehicles.map(v=>`<div class="row" style="gap:8px"><button class="vrow" data-a="vsel" data-id="${esc(v.id)}" aria-current="${v.id===S.vid}">${ic('car')}<span class="vt"><b>${esc(vLabel(v))}</b><span>${esc(vSub(v))||'Sin más datos'}</span></span>${v.id===S.vid?ic('check'):''}</button><button class="btn-i" data-a="vedit" data-id="${esc(v.id)}" aria-label="Editar vehículo">${ic('edit')}</button></div>`).join('')}</div>`,
+  `<button class="btn pri" data-a="vnew">${ic('car')}Agregar vehículo</button>`);
+}
 async function importBackup(file){
   if(!S.store){toast('Conectando almacenamiento…');return}
   try{
     const obj=JSON.parse(await file.text());
     const arr=Array.isArray(obj)?obj:(obj&&Array.isArray(obj.records)?obj.records:null);
     if(!arr)throw 0;
-    const ok=arr.filter(r=>r&&r.id&&r.dt&&(r.kind==='fill'||r.kind==='odo'));
+    const ok=arr.filter(r=>r&&r.id&&r.dt&&(r.kind==='fill'||r.kind==='odo'||r.kind==='veh'));
     if(!ok.length)throw 0;
     if(!await ask('Importar copia',`El archivo trae ${ok.length} ${ok.length===1?"registro":"registros"}. Los que ya existan se reemplazan y los nuevos se agregan. No se borra nada.`,'Importar','Cancelar'))return;
     let n=0,np=0;
@@ -988,6 +1028,30 @@ document.addEventListener('click',e=>{
   if(e.target.id==='kp')kpKey('X');
 },true);
 const A={
+  vehicles(){openVehicles()},
+  vnew(){openVehicleForm(null,S.vehicles.length===0)},
+  vedit(t){const v=S.vehicles.find(x=>x.id===t.dataset.id);if(v)openVehicleForm(v,false)},
+  vsel(t){setVid(t.dataset.id);closeSheet();deriveState(S.all);refresh();toast('Vehículo: '+vLabel(S.vehicles.find(v=>v.id===S.vid)||{}))},
+  async vsave(t){
+    const g=id=>($('#'+id).value||'').trim();
+    const o={marca:g('v-marca'),modelo:g('v-modelo'),ref:g('v-ref'),anio:g('v-anio'),placa:g('v-placa').toUpperCase()};
+    if(!o.marca||!o.modelo||!o.ref){toast('Escribe marca, modelo y referencia');return}
+    if(o.anio&&!/^\d{4}$/.test(o.anio)){toast('El año debe tener 4 números');return}
+    if(!S.store){toast('Conectando almacenamiento…');return}
+    const old=S.vehicles.find(v=>v.id===t.dataset.id);
+    const rec=old?{...old,...o}:{id:uid(),kind:'veh',dt:Date.now(),created:Date.now(),...o};
+    await S.store.save(rec);
+    if(!old)setVid(rec.id);
+    deriveState(S.all.filter(r=>r.id!==rec.id).concat([rec]));
+    closeSheet();refresh();toast(old?'Vehículo actualizado':'Vehículo creado');
+  },
+  async vdel(t){
+    const v=S.vehicles.find(x=>x.id===t.dataset.id);if(!v)return;
+    const first=S.vehicles[0]&&S.vehicles[0].id,mine=S.all.filter(r=>r.kind!=='veh'&&(r.v||first)===v.id);
+    if(!await ask('Eliminar vehículo',`Se borran «${esc(vLabel(v))}» y sus ${mine.length} registros con fotos. No se puede deshacer.`,'Sí, eliminar','Cancelar'))return;
+    for(const r of mine){await S.store.del(r.id);await S.store.delPhoto(r.id+'_dash');await S.store.delPhoto(r.id+'_inv')}
+    await S.store.del(v.id);closeSheet();toast('Vehículo eliminado');
+  },
   kp(t){t.blur();openKp(t.dataset.k)},
   tab(t){S.tab=t.dataset.k;paintHeader();render();window.scrollTo(0,0)},
   newFill(){openForm('fill')},newOdo(){openForm('odo')},
@@ -1004,16 +1068,16 @@ const A={
   async doInstall(){if(!deferredInstall)return;deferredInstall.prompt();try{await deferredInstall.userChoice}catch(e){}deferredInstall=null;render()},
   async clearDemo(){for(const r of S.recs.filter(x=>x.demo)){await S.store.del(r.id);await S.store.delPhoto(r.id+'_dash');await S.store.delPhoto(r.id+'_inv')}closeSheet();toast('Registros de prueba borrados')},
   async wipe(){if(!await ask('Borrar todos los datos','Se eliminan todas las lecturas, tanqueadas y fotos. No se puede deshacer.','Sí, borrar todo','Cancelar'))return;
-    for(const r of S.recs){await S.store.del(r.id);await S.store.delPhoto(r.id+'_dash');await S.store.delPhoto(r.id+'_inv')}closeSheet();toast('Datos borrados')},
+    for(const r of S.all){await S.store.del(r.id);await S.store.delPhoto(r.id+'_dash');await S.store.delPhoto(r.id+'_inv')}closeSheet();toast('Datos borrados')},
   async exportFile(){
     if(!S.store){toast('Conectando almacenamiento…');return}
     toast('Preparando el archivo…');
     try{
       const photos={};
-      for(const r of S.recs)for(const k of ['dash','inv']){if(r['has'+(k==='dash'?'Dash':'Inv')]){try{const u=await S.store.getPhoto(r.id+'_'+k);if(u)photos[r.id+'_'+k]=u}catch(e){}}}
+      for(const r of S.all.filter(x=>x.kind!=='veh'))for(const k of ['dash','inv']){if(r['has'+(k==='dash'?'Dash':'Inv')]){try{const u=await S.store.getPhoto(r.id+'_'+k);if(u)photos[r.id+'_'+k]=u}catch(e){}}}
       const d=new Date(),pad2=n=>String(n).padStart(2,'0');
       const name='tablero-gasolina-'+d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'.json';
-      const data={app:'tablero-gasolina',version:APP_VERSION,exported:d.toISOString(),records:S.recs,photos};
+      const data={app:'tablero-gasolina',version:APP_VERSION,exported:d.toISOString(),records:S.all,photos};
       const file=new File([JSON.stringify(data)],name,{type:'application/json'});
       if(navigator.canShare&&navigator.canShare({files:[file]})){
         try{await navigator.share({files:[file],title:'Copia de Mi Tablero de Gasolina'});toast('Copia lista. Elige «Guardar en Archivos» o envíala.');return}
@@ -1025,13 +1089,13 @@ const A={
   },
   importFile(){const i=$('#imp-file');if(i)i.click()},
   async export(){
-    const txt=JSON.stringify(S.recs.map(r=>r),null,1);
+    const txt=JSON.stringify(S.all.map(r=>r),null,1);
     try{await navigator.clipboard.writeText(txt);toast('Copia en el portapapeles')}
     catch(e){const b=$('#sh-body');if(b&&!$('#cp'))b.insertAdjacentHTML('beforeend',`<pre class="cp" id="cp">${esc(txt)}</pre>`);toast('Copia mostrada abajo: selecciónala y cópiala')}
   },
   async import(){
     try{const arr=JSON.parse($('#imp').value);if(!Array.isArray(arr))throw 0;let n=0;
-      for(const r of arr){if(r&&r.id&&r.dt&&(r.kind==='fill'||r.kind==='odo')){await S.store.save(r);n++}}
+      for(const r of arr){if(r&&r.id&&r.dt&&(r.kind==='fill'||r.kind==='odo'||r.kind==='veh')){await S.store.save(r);n++}}
       toast(n+' registros importados')}catch(e){toast('No se pudo leer esa copia')}
   },
   pick(t){document.getElementById((t.dataset.cam?'fc-':'fg-')+t.dataset.k).click()},
@@ -1077,7 +1141,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(KP){kpClose();re
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   if(!st)st=initMem();
   S.store=st;
-  st.subscribe(recs=>{S.recs=recs;S.loaded=true;refresh()},()=>{toast('No se pudo leer el almacenamiento')});
+  st.subscribe(all=>{deriveState(all);S.loaded=true;refresh();if(!S.vehicles.length&&$('#sheet').hidden)openVehicleForm(null,true)},()=>{toast('No se pudo leer el almacenamiento')});
   paintHeader();
   try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 })();
