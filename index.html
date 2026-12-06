@@ -12,7 +12,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Oxanium:wght@500;600;700&display=swap" rel="stylesheet">
@@ -115,6 +114,21 @@ textarea.in{padding:12px 14px;min-height:72px}
 .ov{position:fixed;inset:0;z-index:50;background:#000c;display:flex;align-items:flex-end;justify-content:center}
 .dlg{background:var(--s1);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));width:100%;max-width:560px;display:flex;flex-direction:column;gap:12px}
 .dlg h3{font:700 18px var(--fd)}
+.kp{position:fixed;inset:0;z-index:55;background:#000c;display:flex;align-items:flex-end;justify-content:center}
+.kp[hidden]{display:none}
+.kpb{background:var(--s1);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:16px 14px calc(14px + env(safe-area-inset-bottom));width:100%;max-width:560px;display:flex;flex-direction:column;gap:10px}
+.kpt{display:flex;justify-content:space-between;align-items:center;color:var(--mu);font-weight:600}
+.kpd{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:10px 16px;display:flex;align-items:baseline;justify-content:flex-end;gap:10px;min-height:84px}
+.kpd b{font:700 44px var(--fd);letter-spacing:.5px;word-break:break-all;text-align:right}
+.kpd span{color:var(--mu);font-weight:700;font-size:18px}
+.kpq{display:flex;gap:8px}.kpq button{flex:1;min-height:44px;border-radius:12px;background:var(--bg);border:1px solid var(--line);color:var(--tx);font-weight:700;font-size:16px}
+.kpg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kpg button{display:flex;align-items:center;justify-content:center;text-align:center;min-height:68px;border-radius:16px;background:#1d2636;border:1px solid var(--line);color:var(--tx);font:700 30px var(--fd)}
+.kpg button:active{background:#2a3850}.kpg button:disabled{opacity:.3}
+.kpg .kpx{font-size:22px}
+.kpok{min-height:68px;border-radius:16px;background:var(--ac,#56c8ff);color:#06121c;border:0;font:800 22px var(--fd)}
+.kpc{min-height:48px;background:none;border:0;color:var(--mu);font-weight:600;font-size:16px}
+.in[readonly]{cursor:pointer}
 .viewer{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}
 .viewer .vb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
 .viewer img{display:block;width:100%;height:auto}
@@ -155,6 +169,7 @@ pre.cp{background:var(--s2);border-radius:12px;padding:10px;font-size:12px;max-h
 </div></div>
 <div id="sheet" class="sheet" hidden></div>
 <div id="ov" class="ov" hidden></div>
+<div id="kp" class="kp" hidden></div>
 <div id="viewer" class="viewer" hidden></div>
 <div id="toast" hidden role="status"></div>
 
@@ -374,9 +389,9 @@ function demoRecords(){
   const n=Date.now();const d=(days,h,m)=>{const x=new Date(n-days*DAY);x.setHours(h,m,0,0);return x.getTime()};
   const base={kind:'fill',unit:'gal',fuel:'Corriente',station:'Estación de ejemplo',demo:true,src:{},note:''};
   return [
-    {...base,id:'demo1',dt:d(6,8,15),km:33086.9,gal:null,qty:null,price:null,priceOrig:null,paid:null,full:true,created:1,note:'Llenado inicial'},
-    {...base,id:'demo2',dt:d(3,17,40),km:33114.0,gal:1,qty:1,price:16000,priceOrig:16000,paid:16000,full:false,created:2},
-    {...base,id:'demo3',dt:n-2*3600e3,km:33173.1,gal:2.5,qty:2.5,price:16000,priceOrig:16000,paid:40000,full:true,created:3}
+    {...base,id:'demo1',dt:d(6,8,15),km:33086.9,gal:null,qty:null,price:null,priceOrig:null,paid:null,full:true,created:1,n:1,note:'Llenado inicial'},
+    {...base,id:'demo2',dt:d(3,17,40),km:33114.0,gal:1,qty:1,price:16000,priceOrig:16000,paid:16000,full:false,created:2,n:2},
+    {...base,id:'demo3',dt:n-2*3600e3,km:33173.1,gal:2.5,qty:2.5,price:16000,priceOrig:16000,paid:40000,full:true,created:3,n:3}
   ];
 }
 const viewRecs=()=>S.recs;
@@ -390,7 +405,7 @@ function paintHeader(){
   $('#sync').innerHTML=S.store?`${ic('check')}<span>${esc(S.store.label)}</span>`:`<span class="spin"></span><span>Conectando almacenamiento…</span>`;
   $('[data-a=settings]').innerHTML=ic('gear');
   $('#b-fill').innerHTML=ic('fuel')+'Registrar tanqueada';
-  $('#b-odo').innerHTML=ic('cam')+'Fotografiar tablero';
+  $('#b-odo').innerHTML=ic('gauge')+'Registrar kilometraje';
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.k===S.tab));
 }
 
@@ -438,7 +453,7 @@ const installCard=()=>{
   if(IOS)return `<div class="ex"><span>Para instalarla: toca el botón Compartir de Safari y elige «Añadir a pantalla de inicio».</span><button class="chip" data-a="hideInstall">Listo</button></div>`;
   return '';
 };
-const demoBanner=()=>S.loaded&&S.recs.length===0?`<div class="ex"><span>Empiezas desde cero. Toca «Fotografiar tablero» para tu primera lectura, o «Registrar tanqueada» para cargar las dos fotos.</span></div>`:'';
+const demoBanner=()=>S.loaded&&S.recs.length===0?`<div class="ex"><span>Empiezas desde cero. Toca «Registrar tanqueada» para anotar tu primera carga, o «Registrar kilometraje» para anotar solo el odómetro.</span></div>`:'';
 
 function odoHTML(km){
   const s=fmtNum(km,1),ch=[...s];
@@ -476,7 +491,7 @@ function viewDash(){
   const ps=pStats(an,mf,mt);const seg=an.lastOkSeg||an.lastSeg;
   const l=an.latest;
   let h=installCard()+demoBanner();
-  h+=`<button class="card tap" data-a="detail" data-k="odo"><div class="row sp"><span class="lbl">Odómetro</span><span class="sub">${l?fmtDT(l.dt):'Sin lecturas'}</span></div>${l?odoHTML(l.km):'<div class="empty">Fotografía el tablero para empezar</div>'}<div class="row sp sub"><span>Recorrido total: <b style="color:var(--tx)">${fmtKm(an.total)}</b></span><span class="row" style="gap:2px">Detalle${ic('chev')}</span></div></button>`;
+  h+=`<button class="card tap" data-a="detail" data-k="odo"><div class="row sp"><span class="lbl">Odómetro</span><span class="sub">${l?fmtDT(l.dt):'Sin lecturas'}</span></div>${l?odoHTML(l.km):'<div class="empty">Registra el kilometraje para empezar</div>'}<div class="row sp sub"><span>Recorrido total: <b style="color:var(--tx)">${fmtKm(an.total)}</b></span><span class="row" style="gap:2px">Detalle${ic('chev')}</span></div></button>`;
   h+=`<button class="card tap gwrap" data-a="detail" data-k="yield"><div class="row sp"><span class="lbl">Rendimiento · último tramo completo</span></div>${gaugeHTML(an.lastOkSeg?an.lastOkSeg.yield:null)}<div style="margin-top:2px">${yieldStatus(an)}</div>${an.lastOkSeg?`<div class="sub" style="margin-top:8px">${fmtD(an.lastOkSeg.A.dt)} → ${fmtD(an.lastOkSeg.B.dt)} · Promedio general ${fmtY(an.avgYield)} km/gal</div>`:`<div class="sub" style="margin-top:8px">Se necesita un llenado completo inicial y otro de cierre.</div>`}</button>`;
   h+=`<div class="list" style="gap:10px">
   <button class="card ind tap" data-a="detail" data-k="since"><span class="ico">${ic('route')}</span><span class="tx"><span class="lbl">Desde la última tanqueada</span><br><span class="sub">${an.lastFill?'Tanqueada del '+fmtD(an.lastFill.dt):'Aún sin tanqueadas con kilometraje'}</span></span><span class="num val">${fmtKm(an.sinceFill)}</span></button>
@@ -514,7 +529,7 @@ function chips(r){
 const pm=(v,f)=>v==null?`<span class="pm">Pendiente</span>`:f(v);
 function histRow(r){
   const an=AN;const d=r.kind==='fill'?an.between.get(r.id):an.delta.get(r.id);
-  let h=`<button class="hrow" data-a="open" data-id="${esc(r.id)}"><div class="row sp"><b>${fmtDT(r.dt)}</b><span class="row" style="gap:4px;color:var(--mu)">${r.hasDash||r.hasInv?ic('img'):''}${ic('chev')}</span></div>`;
+  let h=`<button class="hrow" data-a="open" data-id="${esc(r.id)}"><div class="row sp"><b>${r.kind==='fill'&&r.n?fmtNo(r.n)+' · ':''}${fmtDT(r.dt)}</b><span class="row" style="gap:4px;color:var(--mu)">${r.hasDash||r.hasInv?ic('img'):''}${ic('chev')}</span></div>`;
   h+=`<div class="hr-main"><span class="num">${r.km==null?'<span class="pm" style="font-size:16px">Km pendiente</span>':fmtKm(r.km)}</span><span class="sub">${d!=null?(d>=0?'+':'')+fmtNum(d,1)+' km'+(r.kind==='fill'?' entre tanqueadas':' desde la anterior'):''}</span></div>`;
   if(r.kind==='fill'){
     h+=`<div class="hr-grid"><span>${esc(r.station||'Estación sin nombre')}</span><span><b>${pm(r.gal,fmtGal)}</b></span><span>${pm(r.price,v=>'<b>'+fmtCOP(v)+'</b>/gal')}</span><span>Pagó <b>${pm(r.paid,fmtCOP)}</b></span></div>`;
@@ -584,7 +599,7 @@ function viewRep(){
 
 /* ============================== DETALLES ============================== */
 function recLine(r){
-  return `<button class="ld" data-a="open" data-id="${esc(r.id)}" style="width:100%"><span>${fmtDT(r.dt)}<br><span class="sub">${r.kind==='fill'?'Tanqueada · '+(r.full===true?'tanque lleno':r.full===false?'parcial':'sin marcar'):'Lectura de tablero'}${r.station?' · '+esc(r.station):''}</span></span><span style="text-align:right"><b class="num">${r.km==null?'<span class="pm">Pendiente</span>':fmtKm(r.km)}</b>${r.kind==='fill'?`<br><span class="sub">${r.gal==null?'<span class="pm">gal pendiente</span>':fmtGal(r.gal)} · ${r.paid==null?'<span class="pm">$ pendiente</span>':fmtCOP(r.paid)}</span>`:''}</span></button>`;
+  return `<button class="ld" data-a="open" data-id="${esc(r.id)}" style="width:100%"><span>${r.kind==='fill'&&r.n?fmtNo(r.n)+' · ':''}${fmtDT(r.dt)}<br><span class="sub">${r.kind==='fill'?'Tanqueada · '+(r.full===true?'tanque lleno':r.full===false?'parcial':'sin marcar'):'Lectura de tablero'}${r.station?' · '+esc(r.station):''}</span></span><span style="text-align:right"><b class="num">${r.km==null?'<span class="pm">Pendiente</span>':fmtKm(r.km)}</b>${r.kind==='fill'?`<br><span class="sub">${r.gal==null?'<span class="pm">gal pendiente</span>':fmtGal(r.gal)} · ${r.paid==null?'<span class="pm">$ pendiente</span>':fmtCOP(r.paid)}</span>`:''}</span></button>`;
 }
 function sheet(title,body,foot){
   const s=$('#sheet');
@@ -615,13 +630,15 @@ function openDetail(k){
 /* ============================== FORMULARIO ============================== */
 let F=null;
 const FUELS=['Corriente','Extra','Diésel','Otro'];
+const nextNo=()=>Math.max(0,...S.recs.filter(x=>x.kind==='fill').map(x=>x.n||0))+1;
+const fmtNo=n=>n?'N.º '+String(n).padStart(3,'0'):'';
 function newForm(kind){
   return {kind,id:null,created:null,dt:null,edited:false,km:'',t:{km:'',q:'',p:'',v:''},src:{km:'',q:'',p:'',v:''},unit:'gal',station:'',fuel:'Corriente',full:null,note:'',
     discount:0,otros:0,ack:false,demo:false,
     ph:{dash:{url:null,blob:null,st:'',msg:'',changed:false},inv:{url:null,blob:null,st:'',msg:'',changed:false}}};
 }
 function fromRec(r){
-  const f=newForm(r.kind);f.id=r.id;f.created=r.created;f.dt=r.dt;f.edited=true;f.unit=r.unit||'gal';f.station=r.station||'';f.fuel=r.fuel||'Corriente';f.full=r.full==null?null:r.full;f.note=r.note||'';f.demo=!!r.demo;
+  const f=newForm(r.kind);f.id=r.id;f.created=r.created;f.dt=r.dt;f.edited=true;f.unit=r.unit||'gal';f.station=r.station||'';f.fuel=r.fuel||'Corriente';f.full=r.full==null?null:r.full;f.note=r.note||'';f.demo=!!r.demo;f.n=r.n||null;f.n=r.n||null;
   f.t.km=r.km==null?'':fmtNum(r.km,1);f.t.q=r.qty==null?'':fmtNum(r.qty,3,true);f.t.p=r.priceOrig==null?'':fmtNum(r.priceOrig,f.unit==='L'?1:0,true);f.t.v=r.paid==null?'':fmtNum(r.paid,0);
   const s=r.src||{};f.src.km=r.km==null?'':(s.km||'manual');f.src.q=r.qty==null?'':(s.q||'manual');f.src.p=r.priceOrig==null?'':(s.p||'manual');f.src.v=r.paid==null?'':(s.v||'manual');
   f.otros=r.otros||0;f.discount=r.discount||0;f.ack=true;f.hasDash=!!r.hasDash;f.hasInv=!!r.hasInv;
@@ -630,7 +647,7 @@ function fromRec(r){
 function openForm(kind,rec){
   if(rec&&rec.demo&&isDemo()){toast('Son datos de ejemplo. Toca «Guardar ejemplo» para editarlos.');return}
   F=rec?fromRec(rec):newForm(kind);
-  const title=rec?(kind==='fill'?'Editar tanqueada':'Editar lectura'):(kind==='fill'?'Registrar tanqueada':'Fotografiar tablero');
+  const title=rec?(kind==='fill'?'Editar tanqueada':'Editar lectura'):(kind==='fill'?'Registrar tanqueada':'Registrar kilometraje');
   sheet(title,formHTML(),`<button class="btn pri" data-a="save" id="b-save">${ic('check')}${kind==='fill'?'Guardar tanqueada':'Guardar lectura'}</button>${rec?`<button class="btn dng" data-a="del">${ic('trash')}Eliminar registro</button>`:''}`);
   paint();
   if(rec&&S.store){
@@ -650,16 +667,17 @@ function photoCard(k,title,hint){
   <input type="file" accept="image/*" hidden id="fg-${k}" data-file="${k}"><div class="sub">${hint}</div></div>`;
 }
 function fld(key,label,kind,suf,ph){
-  return `<div class="fld"><div class="row sp"><label for="i-${key}" style="font-weight:600">${label}</label><span id="ch-${key}"></span></div><div class="inw"><input class="in num" id="i-${key}" data-f="${key}" inputmode="decimal" autocomplete="off" placeholder="${ph||''}"><span class="suf" id="su-${key}">${suf}</span></div></div>`;
+  return `<div class="fld"><div class="row sp"><label for="i-${key}" style="font-weight:600">${label}</label><span id="ch-${key}"></span></div><div class="inw"><input class="in num" id="i-${key}" data-f="${key}" data-a="kp" data-k="${key}" readonly inputmode="none" autocomplete="off" placeholder="${ph||''}"><span class="suf" id="su-${key}">${suf}</span></div></div>`;
 }
 function formHTML(){
   const odo=F.kind==='odo';
-  let h=photoCard('dash','Foto del tablero','Se lee el kilometraje total (odómetro). Puedes corregirlo abajo.');
-  if(!odo)h+=photoCard('inv','Foto de la factura','Se lee galones, precio por galón y valor de la gasolina.');
-  h+=`<div class="fld"><div class="row sp"><label for="i-km" style="font-weight:600">Kilometraje actual</label><span id="ch-km"></span></div><div class="inw"><input class="in num" id="i-km" data-f="km" inputmode="decimal" autocomplete="off" placeholder="Ej. 33.173,1"><span class="suf">km</span></div></div><div id="msg-km"></div>`;
+  let h='';
+  if(!odo)h+=`<div class="note" id="nreg"></div>`;
+  h+=`<div class="fld"><div class="row sp"><label for="i-km" style="font-weight:600">Kilometraje actual</label><span id="ch-km"></span></div><div class="inw"><input class="in num" id="i-km" data-f="km" data-a="kp" data-k="km" readonly inputmode="none" autocomplete="off" placeholder="Ej. 33.173,1"><span class="suf">km</span></div></div><div id="msg-km"></div>`;
   if(!odo){
     h+=`<div class="fld"><span style="font-weight:600">Tipo de tanqueada</span><div class="seg" role="group" aria-label="Tipo de tanqueada"><button data-a="full" data-k="1" id="full1">Tanque lleno</button><button data-a="full" data-k="0" id="full0">Tanqueada parcial</button></div></div>
     <div class="fld"><span style="font-weight:600">Unidad de la factura</span><div class="seg" role="group" aria-label="Unidad"><button data-a="unit" data-k="gal" id="u-gal">Galones</button><button data-a="unit" data-k="L" id="u-L">Litros</button></div></div>
+    <div class="note"><b>Llena dos de los tres datos y la app calcula el tercero.</b><br>• Pagaste un valor fijo (ej. $100.000): escribe el valor y el precio por galón → calcula los galones.<br>• Llenaste el tanque: escribe los galones y el precio por galón → calcula el valor.</div>
     ${fld('q','<span id="lq">Cantidad de galones</span>','qty','<span id="uq">gal</span>')}
     ${fld('p','<span id="lp">Precio por galón</span>','money','COP')}
     ${fld('v','Valor pagado por la gasolina','money','COP')}
@@ -670,6 +688,8 @@ function formHTML(){
   }
   h+=`<div class="fld"><span style="font-weight:600">Fecha y hora</span><div id="dtbox"></div></div>
   <label class="fld"><span style="font-weight:600">Notas (opcional)</span><textarea class="in" data-f="note" id="i-note" rows="2"></textarea></label>`;
+  h+=photoCard('dash','Foto del tablero (opcional)','Solo queda guardada como soporte; el kilometraje lo escribes tú.');
+  if(!odo)h+=photoCard('inv','Foto de la factura (opcional)','Solo queda guardada como soporte; no es obligatoria.');
   return h;
 }
 function paint(){
@@ -684,6 +704,7 @@ function paint(){
     ['q','p','v'].forEach(k=>$('#ch-'+k).innerHTML=chipFor(k));
   }
   $('#ch-km').innerHTML=chipFor('km');
+  const nr=document.getElementById('nreg');if(nr)nr.innerHTML=`Registro de tanqueo <b>${fmtNo(F.n||nextNo())}</b>`;
   $('#dtbox').innerHTML=F.edited?`<input class="in" type="datetime-local" id="i-dt" data-f="dt" value="${toLocalInput(F.dt||Date.now())}">`:`<div class="row sp note"><span>Se guardará con la fecha y hora de este momento</span><button class="chip c-in" data-a="chdt">Cambiar</button></div>`;
   ['dash','inv'].forEach(k=>{if(document.getElementById('pc-'+k))paintPhoto(k)});
   paintMsgs();
@@ -691,7 +712,6 @@ function paint(){
 function chipFor(k){
   const s=F.src[k],has=(F.t[k]||'').trim()!=='';
   if(!has)return `<span class="chip c-wn">${ic('clock')}Pendiente</span>`;
-  if(s==='ocr')return `<span class="chip c-in">${ic('cam')}Leído de la foto</span>`;
   if(s==='calc')return `<span class="chip c-in">${ic('calc')}Calculado</span>`;
   if(s==='review')return `<button class="chip c-wn" data-a="okf" data-k="${k}">${ic('alert')}Revisar · tocar para confirmar</button>`;
   return '';
@@ -700,10 +720,8 @@ function paintPhoto(k){
   const p=F.ph[k],th=$('#th-'+k);if(!th)return;
   th.innerHTML=p.url?`<img src="${p.url}" alt="Foto ${k==='dash'?'del tablero':'de la factura'}"><button class="zb" data-a="zoom" data-k="${k}" aria-label="Ampliar">${ic('zoom')}Ampliar</button>`:`${(k==='dash'?F.hasDash:F.hasInv)&&!p.url?'Cargando foto…':'Aún sin foto'}`;
   const st=$('#pst-'+k);
-  st.innerHTML=p.st==='busy'?`<span class="spin"></span><span>Leyendo la foto… <span id="el-${k}"></span></span>`
-    :p.st==='ok'?`<span class="chip c-ok">${ic('check')}Lectura lista</span><span class="sub">${esc(p.msg)}</span>`
-    :p.st==='fail'?`<span class="chip c-er">${ic('alert')}No se pudo leer</span><span class="sub">${esc(p.msg)}</span>`:'';
-  $('#pr-'+k).innerHTML=p.url&&p.st!=='busy'?`<button class="btn ghost" data-a="retry" data-k="${k}">${ic('retry')}Repetir lectura</button><button class="btn ghost" data-a="rmph" data-k="${k}">${ic('trash')}Quitar foto</button>`:'';
+  st.innerHTML=p.st==='fail'?`<span class="chip c-er">${ic('alert')}No se pudo abrir</span><span class="sub">${esc(p.msg)}</span>`:(p.url?`<span class="chip c-ok">${ic('check')}Foto guardada como soporte</span>`:'');
+  $('#pr-'+k).innerHTML=p.url?`<button class="btn ghost" data-a="rmph" data-k="${k}">${ic('trash')}Quitar foto</button>`:'';
 }
 function recalc(){
   const V={q:parseNum(F.t.q,'qty'),p:parseNum(F.t.p,'money'),v:parseNum(F.t.v,'money')};
@@ -752,7 +770,7 @@ function paintMsgs(){
 function buildRecord(draft){
   const V=vals(),km=parseNum(F.t.km,'km');const L=F.unit==='L';
   const odo=F.kind==='odo';
-  const r={id:F.id||'tmp',kind:F.kind,dt:F.edited&&F.dt?F.dt:Date.now(),km:km!=null&&km>0?km:null,note:F.note.trim(),demo:F.demo,created:F.created||Date.now(),
+  const r={id:F.id||'tmp',kind:F.kind,dt:F.edited&&F.dt?F.dt:Date.now(),km:km!=null&&km>0?km:null,note:F.note.trim(),demo:F.demo,created:F.created||Date.now(),n:F.n||null,
     hasDash:!!F.ph.dash.url,hasInv:!!F.ph.inv.url,src:{km:F.src.km}};
   if(!odo){
     r.unit=F.unit;r.qty=V.q;r.priceOrig=V.p;r.gal=V.q==null?null:(L?V.q/GAL_L:V.q);r.price=V.p==null?null:(L?V.p*GAL_L:V.p);r.paid=V.v;
@@ -774,155 +792,12 @@ async function prepImage(file){
   return {blob,url};
 }
 function dataUrlToBlob(u){const [h,b]=u.split(','),m=/data:(.*?);/.exec(h)[1],bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:m})}
-function parseJson(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw {code:'parse'};try{return JSON.parse(t.slice(a,b+1))}catch(e){throw {code:'parse'}}}
-/* ===== LECTURA LOCAL DE FOTOS (OCR en el teléfono) ===== */
-const FUELRE=/corriente|extra|di[eé]sel|acpm|gasolina|combustible/i;
-function parseDashText(text){
-  const re=/(\d{1,3}(?:[.,]\d{3})+|\d{4,7})(?:[.,](\d))?/g;let m,best=null;
-  while((m=re.exec(text))){
-    const raw=m[1],dec=m[2];
-    const intp=Number(raw.replace(/[.,]/g,''));if(!isFinite(intp))continue;
-    const val=intp+(dec?Number(dec)/10:0);
-    if(val<100||val>2e6)continue;
-    const end=m.index+m[0].length,after=text.slice(end,end+10),before=text.slice(Math.max(0,m.index-14),m.index);
-    if(/^\s*km\s*\/\s*h/i.test(after)||/^\s*(mph|°|%|l\b|gal)/i.test(after))continue;
-    let s=0;
-    if(dec)s+=3;
-    if(/^\s*km/i.test(after))s+=4;
-    if(/odo|total|tot\b/i.test(before))s+=3;
-    if(/trip|parcial|\bA\b|\bB\b|rango|range|autonom/i.test(before))s-=4;
-    const nd=String(intp).length;if(nd===5||nd===6)s+=2;
-    if(!best||s>best._s)best={odometro_km:val,_s:s,texto_visto:m[0]};
-  }
-  if(!best)return null;
-  best.confianza=best._s>=7?'media':'baja';
-  return best;
-}
-function validDate(y,mo,d){return mo>=1&&mo<=12&&d>=1&&d<=31&&y>=2000&&y<=2100}
-function parseInvoiceText(text){
-  const lines=text.split(/\n/).map(s=>s.trim()).filter(Boolean),full=lines.join('\n');
-  const out={estacion:null,fecha:null,hora:null,combustible:null,unidad:'galon',cantidad:null,precio_unitario:null,valor_combustible:null,descuento:0,otros_items:[],total_factura:null,confianza:'baja',campos_dudosos:['cantidad','precio','valor'],nota:''};
-  let m=full.match(/\b(20\d{2})[-\/.](\d{1,2})[-\/.](\d{1,2})\b/);
-  if(m&&validDate(+m[1],+m[2],+m[3]))out.fecha=m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);
-  else{m=full.match(/\b(\d{1,2})[-\/.](\d{1,2})[-\/.](20\d{2})\b/);if(m&&validDate(+m[3],+m[2],+m[1]))out.fecha=m[3]+'-'+pad(+m[2])+'-'+pad(+m[1])}
-  m=full.match(/\b([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\b/);if(m)out.hora=pad(+m[1])+':'+m[2];
-  const br=full.match(/terpel|primax|biomax|texaco|esso|mobil|petrobras|zeus|br[ií]o|chevron|gazel|puma|eds\s+\w+|estaci[oó]n\s+de\s+servicio\s+[\w ]+/i);
-  if(br)out.estacion=br[0].replace(/\s+/g,' ').trim().slice(0,50);
-  const fm=full.match(/corriente|extra|di[eé]sel|acpm/i);
-  if(fm){const f=fm[0].toLowerCase();out.combustible=f==='extra'?'Extra':f==='corriente'?'Corriente':'Diésel'}
-  let idx=lines.findIndex(l=>FUELRE.test(l)&&/\d/.test(l));
-  if(idx<0)idx=lines.findIndex(l=>FUELRE.test(l));
-  const zone=idx>=0?lines.slice(idx,idx+3).join(' '):full;
-  out.unidad=(/\bgal|gls\b|\bgl\b|gal[oó]n/i.test(zone)||!/litro|\blts?\b|\bl\b/i.test(zone))?'galon':'litro';
-  const toks=(zone.match(/\d[\d.,]*\d|\d/g)||[]);
-  const qs=[],ms=[];
-  toks.forEach(t=>{
-    const dm=t.match(/^(\d{1,3})[.,](\d{1,3})$/);
-    if(dm&&Number(dm[1])<300&&!(dm[2].length===3&&Number(dm[1])>=1&&/^\d{1,3}[.,]000$/.test(t)&&Number(dm[1])>=10)){qs.push(Number(dm[1]+'.'+dm[2]))}
-    const mv=parseNum(t,'money');if(mv!=null&&mv>=1000&&mv<=900000)ms.push(mv);
-  });
-  const pr=out.unidad==='litro'?[1000,20000]:[5000,60000];
-  let found=null;
-  for(const q of qs)for(const p of ms){if(p<pr[0]||p>pr[1])continue;for(const v of ms){if(v<p)continue;if(!checkInvoice(q,p,v)){found={q,p,v};break}}if(found)break}
-  if(found){out.cantidad=found.q;out.precio_unitario=found.p;out.valor_combustible=found.v;out.confianza='media';out.campos_dudosos=[]}
-  else{
-    out.cantidad=qs[0]??null;
-    const pc=ms.filter(v=>v>=pr[0]&&v<=pr[1]);out.precio_unitario=pc.length?pc[0]:null;
-    const big=ms.filter(v=>v>(out.precio_unitario||0)*0.9);out.valor_combustible=big.length?Math.max(...big):null;
-    out.nota='Lectura incompleta: revisa los tres valores.';
-  }
-  const tm=full.match(/total[^\d\n]{0,12}\$?\s*(\d[\d.,]*)/i);
-  if(tm){const tv=parseNum(tm[1],'money');if(tv){out.total_factura=tv;
-    if(out.valor_combustible&&tv-out.valor_combustible>500){out.otros_items=[{descripcion:'Otros (total − gasolina)',valor:tv-out.valor_combustible}];out.nota=(out.nota+' El total es mayor que la gasolina: se usa solo la gasolina.').trim()}}}
-  return out;
-}
-const OCRW={};let OCRMSG='';
-function getWorker(lang){
-  if(!window.Tesseract)return Promise.reject({code:'noengine'});
-  if(!OCRW[lang]){
-    OCRW[lang]=Tesseract.createWorker(lang,1,{logger:m=>{if(!m||!m.status)return;
-      const n={'loading tesseract core':'Preparando el lector','initializing tesseract':'Preparando el lector','loading language traineddata':'Descargando idioma (solo la primera vez)','initializing api':'Preparando el lector','recognizing text':'Leyendo'}[m.status]||'Procesando';
-      OCRMSG=n+(m.status==='recognizing text'&&m.progress!=null?' '+Math.round(m.progress*100)+' %':'')}}).catch(e=>{delete OCRW[lang];throw {code:'noengine',e}});
-  }
-  return OCRW[lang];
-}
-async function ocrText(canvas,lang,psm){
-  const w=await Promise.race([getWorker(lang),new Promise((_,ko)=>setTimeout(()=>ko({code:'timeout'}),120000))]);
-  await w.setParameters({tessedit_pageseg_mode:psm});
-  const r=await w.recognize(canvas);return r.data.text||'';
-}
-async function prepCanvas(blob,invert){
-  const {im,u}=await loadImg(blob);
-  const sc=Math.min(2,1800/Math.max(im.naturalWidth,im.naturalHeight));
-  const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
-  const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
-  const d=x.getImageData(0,0,c.width,c.height),a=d.data,g=new Uint8Array(a.length/4);let lo=255,hi=0;
-  for(let i=0,j=0;i<a.length;i+=4,j++){const v=(a[i]*.299+a[i+1]*.587+a[i+2]*.114)|0;g[j]=v;if(v<lo)lo=v;if(v>hi)hi=v}
-  const rg=Math.max(1,hi-lo);
-  for(let i=0,j=0;i<a.length;i+=4,j++){let v=(g[j]-lo)*255/rg;if(invert)v=255-v;a[i]=a[i+1]=a[i+2]=v}
-  x.putImageData(d,0,0);return c;
-}
-async function localRead(k,blob){
-  if(k==='dash'){
-    let best=null;
-    for(const inv of [false,true]){
-      const r=parseDashText(await ocrText(await prepCanvas(blob,inv),'eng','11'));
-      if(r&&(!best||r._s>best._s))best=r;
-    }
-    return best||{odometro_km:null,confianza:'baja',nota:'No se vio el kilometraje'};
-  }
-  return parseInvoiceText(await ocrText(await prepCanvas(blob,false),'spa','6'));
-}
-function errMsg(e){
-  const c=e&&e.code;
-  if(c==='noengine')return 'No se pudo cargar el lector de fotos. Conéctate a internet (la primera vez lo descarga) o ingresa los datos a mano.';
-  if(c==='timeout')return 'Tardó demasiado. Repite la lectura o ingresa los datos a mano.';
-  return 'No se pudo leer la foto. Repite la lectura o ingresa los datos a mano.';
-}
-/* ===== FIN LECTURA LOCAL ===== */
-async function readPhoto(k){
-  const p=F.ph[k],f=F;if(!p.url)return;
-  p.st='busy';p.msg='';paintPhoto(k);
-  const t0=Date.now(),iv=setInterval(()=>{const e=document.getElementById('el-'+k);if(e)e.textContent=(OCRMSG?OCRMSG+' · ':'')+Math.round((Date.now()-t0)/1000)+' s'},700);
-  try{
-    const blob=p.blob||dataUrlToBlob(p.url);
-    const j=await localRead(k,blob);
-    if(F!==f)return;
-    if(k==='dash')applyDash(j);else applyInv(j);
-  }catch(e){if(F!==f)return;p.st='fail';p.msg=errMsg(e)}
-  finally{clearInterval(iv)}
-  if(F===f){paint()}
-}
-function applyDash(j){
-  const p=F.ph.dash,km=typeof j.odometro_km==='number'?j.odometro_km:parseNum(j.odometro_km,'km');
-  if(km==null||km<=0||km>3e6){p.st='fail';p.msg='No pude leer el kilometraje'+(j.nota?': '+j.nota:'')+'. Repite la foto o escríbelo.';return}
-  if(F.src.km!=='manual'||!F.t.km){F.t.km=fmtNum(km,1);F.src.km=(j.confianza==='baja')?'review':'ocr'}
-  p.st='ok';p.msg=(j.confianza==='baja'?'Lectura dudosa, confírmala. ':'')+(j.texto_visto?'Vi «'+String(j.texto_visto).slice(0,30)+'».':'')
-}
-function applyInv(j){
-  const p=F.ph.inv,dud=Array.isArray(j.campos_dudosos)?j.campos_dudosos:[],low=j.confianza==='baja';
-  const num=x=>{const n=typeof x==='number'?x:parseNum(x,'money');return n!=null&&n>0?n:null};
-  F.unit=j.unidad==='litro'?'L':'gal';
-  const q=num(j.cantidad),pr=num(j.precio_unitario),v=num(j.valor_combustible);
-  const put=(key,val,dec,doubt)=>{if(val==null)return;if(F.src[key]==='manual'&&F.t[key])return;F.t[key]=fmtNum(val,dec,true);F.src[key]=(low||doubt)?'review':'ocr'};
-  put('q',q,3,dud.includes('cantidad'));put('p',pr,F.unit==='L'?1:0,dud.includes('precio'));put('v',v,0,dud.includes('valor'));
-  F.discount=Number(j.descuento)>0?Number(j.descuento):0;
-  F.otros=Array.isArray(j.otros_items)?sum(j.otros_items.map(o=>num(o&&o.valor))):0;
-  F.ack=false;
-  if(j.fecha&&/^\d{4}-\d{2}-\d{2}$/.test(j.fecha)){const d=new Date(j.fecha+'T'+(/^\d{1,2}:\d{2}$/.test(j.hora||'')?j.hora.padStart(5,'0'):'12:00'));if(!isNaN(d)&&d.getTime()<=Date.now()+DAY){F.dt=d.getTime();F.edited=true}}
-  if(j.estacion&&!F.station.trim())F.station=String(j.estacion).slice(0,60);
-  if(j.combustible&&FUELS.includes(j.combustible))F.fuel=j.combustible;
-  recalc();
-  const got=[q,pr,v].filter(x=>x!=null).length;
-  if(got===0){p.st='fail';p.msg='No encontré la línea de gasolina'+(j.nota?': '+j.nota:'')+'. Repite la foto o ingresa los datos.';return}
-  p.st='ok';p.msg=(low?'Lectura dudosa, revisa los campos marcados. ':'')+(got<3?'Faltó algún valor: se calcula o queda pendiente.':'')
-}
 async function onFile(k,file){
   if(!file||!F)return;const f=F,p=F.ph[k];
-  p.st='busy';p.msg='';p.url=null;paintPhoto(k);
+  p.st='';p.msg='';p.url=null;paintPhoto(k);
   try{const r=await prepImage(file);if(F!==f)return;p.blob=r.blob;p.url=r.url;p.changed=true}
   catch(e){if(F!==f)return;p.st='fail';p.msg='No se pudo abrir la imagen. Prueba con otra foto.';paintPhoto(k);return}
-  paintPhoto(k);await readPhoto(k);
+  paintPhoto(k);
 }
 
 /* ---------- guardar ---------- */
@@ -932,13 +807,14 @@ async function saveForm(force){
   const odo=F.kind==='odo',f=F;
   if(!odo&&F.full==null){toast('Marca si fue tanque lleno o parcial');$('#full1').scrollIntoView({block:'center'});return}
   const r=buildRecord();
-  if(r.km==null&&!f.t.km.trim()&&(odo||(r.qty==null&&r.paid==null&&r.priceOrig==null))&&!r.hasDash&&!r.hasInv){toast('Agrega al menos un dato o una foto');return}
-  if(odo&&r.km==null&&!r.hasDash){toast('Escribe el kilometraje o toma la foto del tablero');return}
+  if(r.km==null&&!f.t.km.trim()&&(odo||(r.qty==null&&r.paid==null&&r.priceOrig==null))&&!r.hasDash&&!r.hasInv){toast('Agrega al menos un dato');return}
+  if(odo&&r.km==null){toast('Escribe el kilometraje del tablero');return}
   if(!odo){const nc=needConfirm();if(nc.need){toast('Confirma el valor pagado de la factura');const m=$('#msgs');m&&m.scrollIntoView({block:'center'});return}}
   if(!odo&&!force){const dup=dupOf(r,AN.recs);if(dup){
     const ok=await ask('Posible factura duplicada',`Ya existe una tanqueada del ${fmtDT(dup.dt)}${dup.station?' en '+esc(dup.station):''} con los mismos valores. ¿Guardar de todos modos?`,'Guardar de todos modos','Revisar');
     if(!ok||F!==f)return}}
   if(!F.id)r.id=uid();else r.id=F.id;
+  if(!odo&&!r.n)r.n=nextNo();
   r.created=F.created||Date.now();
   const btn=$('#b-save');btn.disabled=true;
   try{
@@ -977,7 +853,58 @@ async function seedReal(){
 }
 
 /* ============================== EVENTOS ============================== */
+/* ---------- teclado numérico grande ---------- */
+const KPL={km:['Kilometraje actual','km'],q:['Cantidad','gal'],p:['Precio por galón','COP'],v:['Valor pagado','COP']};
+const KPDEC=k=>k==='km'?1:k==='q'?3:(k==='p'&&F&&F.unit==='L'?1:0);
+const kpFmt=raw=>{if(!raw)return '';const [i,d]=raw.split(',');const g=(i||'0').replace(/\B(?=(\d{3})+(?!\d))/g,'.');return d!==undefined?g+','+d:g};
+let KP=null;
+function kpLabel(k){const L=F&&F.unit==='L';return k==='q'?['Cantidad de '+(L?'litros':'galones'),L?'L':'gal']:k==='p'?['Precio por '+(L?'litro':'galón'),'COP']:KPL[k]}
+function kpPaint(){
+  const b=$('#kp .kpd b');b.textContent=kpFmt(KP.raw)||'0';
+  $('#kp [data-kk=","]').disabled=KPDEC(KP.k)===0;
+}
+function openKp(k){
+  if(!F)return;
+  const cur=(F.t[k]||'').trim();
+  KP={k,raw:cur.replace(/\./g,''),fresh:!!cur};
+  const [lb,un]=kpLabel(k);
+  const quick=k==='v'?`<div class="kpq">${[20000,50000,100000].map(v=>`<button data-kq="${v}">${fmtNum(v,0)}</button>`).join('')}</div>`:'';
+  const keys=['7','8','9','4','5','6','1','2','3',',','0','⌫'];
+  const o=$('#kp');
+  o.innerHTML=`<div class="kpb" role="dialog" aria-label="${esc(lb)}"><div class="kpt"><span>${esc(lb)}</span><button class="kpc" data-kk="C">Borrar todo</button></div><div class="kpd"><b></b><span>${esc(un)}</span></div>${quick}<div class="kpg">${keys.map(x=>`<button data-kk="${x}" class="${x==='⌫'?'kpx':''}" aria-label="${x==='⌫'?'Borrar un dígito':x}">${x}</button>`).join('')}</div><button class="kpok" data-kk="OK">Procesar</button><button class="kpc" data-kk="X">Cancelar</button></div>`;
+  o.hidden=false;kpPaint();
+}
+function kpClose(){const o=$('#kp');o.hidden=true;o.innerHTML='';KP=null}
+function kpKey(x){
+  if(!KP)return;
+  if(x==='X'){kpClose();return}
+  if(x==='OK'){
+    let raw=KP.raw;if(raw.endsWith(','))raw=raw.slice(0,-1);
+    const k=KP.k,f=F;kpClose();if(!f)return;
+    f.t[k]=raw&&Number(raw.replace(',','.'))>0?kpFmt(raw):'';f.src[k]=f.t[k]?'manual':'';
+    if(k!=='km'){f.ack=false;recalc()}
+    paint();return;
+  }
+  if(x==='C'){KP.raw='';KP.fresh=false;kpPaint();return}
+  if(x==='⌫'){KP.raw=KP.fresh?'':KP.raw.slice(0,-1);KP.fresh=false;kpPaint();return}
+  if(KP.fresh){KP.raw='';KP.fresh=false}
+  let r=KP.raw;const dec=KPDEC(KP.k);
+  if(x===','){if(!dec||r.includes(','))return;r=(r||'0')+',';}
+  else{
+    const [i,d]=r.split(',');
+    if(d!==undefined){if(d.length>=dec)return}
+    else if((i||'').length>=9)return;
+    if(r==='0')r=x;else r+=x;
+  }
+  KP.raw=r;kpPaint();
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('#kp [data-kk],#kp [data-kq]');
+  if(t){e.stopPropagation();if(t.dataset.kq){KP.raw=String(t.dataset.kq);KP.fresh=false;kpPaint()}else kpKey(t.dataset.kk);return}
+  if(e.target.id==='kp')kpKey('X');
+},true);
 const A={
+  kp(t){t.blur();openKp(t.dataset.k)},
   tab(t){S.tab=t.dataset.k;paintHeader();render();window.scrollTo(0,0)},
   newFill(){openForm('fill')},newOdo(){openForm('odo')},
   close(){closeSheet()},
@@ -1005,7 +932,6 @@ const A={
       toast(n+' registros importados')}catch(e){toast('No se pudo leer esa copia')}
   },
   pick(t){document.getElementById((t.dataset.cam?'fc-':'fg-')+t.dataset.k).click()},
-  retry(t){readPhoto(t.dataset.k)},
   rmph(t){const p=F.ph[t.dataset.k];p.url=null;p.blob=null;p.st='';p.msg='';p.changed=true;if(t.dataset.k==='dash')F.hasDash=false;else F.hasInv=false;paintPhoto(t.dataset.k);paintMsgs()},
   zoom(t){const p=F.ph[t.dataset.k];if(!p.url)return;
     const v=$('#viewer');v.innerHTML=`<div class="vh"><button class="btn ghost" style="flex:1;min-height:46px" data-a="vz">${ic('zoom')}Acercar / alejar</button><button class="btn pri" style="min-height:46px" data-a="vc">Cerrar</button></div><div class="vb"><img id="vimg" src="${p.url}" alt="Foto ampliada"></div>`;v.hidden=false},
@@ -1037,7 +963,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.f==='fuel')F.fuel=t.value;
   if(t.dataset.f==='dt'&&t.value){const d=new Date(t.value);if(!isNaN(d)){F.dt=d.getTime();F.edited=true;paintMsgs()}}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#viewer').hidden)A.vc();else if(!$('#sheet').hidden&&$('#ov').hidden)closeSheet()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(KP){kpClose();return}if(!$('#viewer').hidden)A.vc();else if(!$('#sheet').hidden&&$('#ov').hidden)closeSheet()}});
 
 /* ============================== ARRANQUE ============================== */
 (async function(){
