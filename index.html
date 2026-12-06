@@ -402,7 +402,7 @@ function refresh(){
   paintHeader();render();
 }
 function paintHeader(){
-  $('#sync').innerHTML=S.store?`${ic('check')}<span>${esc(S.store.label)}</span>`:`<span class="spin"></span><span>Conectando almacenamiento…</span>`;
+  $('#sync').innerHTML=S.store?`${ic('check')}<span>${esc(S.store.label)} · v${APP_VERSION}</span>`:`<span class="spin"></span><span>Conectando almacenamiento…</span>`;
   $('[data-a=settings]').innerHTML=ic('gear');
   $('#b-fill').innerHTML=ic('fuel')+'Registrar tanqueada';
   $('#b-odo').innerHTML=ic('gauge')+'Registrar kilometraje';
@@ -630,6 +630,8 @@ function openDetail(k){
 /* ============================== FORMULARIO ============================== */
 let F=null;
 const FUELS=['Corriente','Extra','Diésel','Otro'];
+const APP_VERSION='2.1';
+const CHANGELOG=[['2.1','Teclado numérico grande para kilometraje, galones, precio y valor.'],['2.0','Registro manual: dos de tres datos calculan el tercero, consecutivo por tanqueada, fotos opcionales como soporte.'],['1.0','Primera versión instalable.']];
 const nextNo=()=>Math.max(0,...S.recs.filter(x=>x.kind==='fill').map(x=>x.n||0))+1;
 const fmtNo=n=>n?'N.º '+String(n).padStart(3,'0'):'';
 function newForm(kind){
@@ -840,6 +842,8 @@ function openSettings(){
   sheet('Ajustes',`<div class="note">${S.store?esc(S.store.label):'Conectando…'}. Tus registros y fotos viven solo en este teléfono: nadie más los ve. Si cambias de teléfono o borras los datos del navegador se pierden, así que copia una copia de seguridad de vez en cuando.</div>
   <button class="btn sec" data-a="seedReal">Cargar caso de prueba (guardado)</button>
   ${demoN?`<button class="btn ghost" data-a="clearDemo">Borrar los ${demoN} registros de prueba</button>`:''}
+  <div class="lbl">Versión de la app: v${APP_VERSION}</div>
+  <div class="note">${CHANGELOG.map(c=>'<b>v'+c[0]+'</b> · '+esc(c[1])).join('<br>')}</div>
   <div class="lbl">Copia de seguridad</div>
   <button class="btn ghost" data-a="export">Copiar copia de seguridad (sin fotos)</button>
   <textarea class="in" id="imp" rows="3" placeholder="Pega aquí una copia para importarla"></textarea>
